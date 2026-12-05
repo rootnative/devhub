@@ -2,7 +2,7 @@
   "name": "@rootnative/devhub-docs",
   "version": "0.0.0",
   "private": true,
-  "description": "The public docs site of DevHub by Root Native, at https://rootnative.github.io/devhub/.",
+  "description": "The public docs site of DevHub by Root Native, at https://rootnative.org/devhub/.",
   "scripts": {
     "dev": "node scripts/copy-llms.mjs && docusaurus start",
     "build": "node scripts/copy-llms.mjs && docusaurus build",

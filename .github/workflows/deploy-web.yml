@@ -1,7 +1,7 @@
 name: Deploy Web
 
 # Publishes the docs site to GitHub Pages, at
-# https://rootnative.github.io/devhub/. The Pages source of the repository
+# https://rootnative.org/devhub/. The Pages source of the repository
 # must be "GitHub Actions".
 on:
   push:

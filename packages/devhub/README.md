@@ -13,7 +13,7 @@ emulator with that build in one action.
 > [CHANGELOG](https://github.com/rootnative/devhub/blob/main/packages/devhub/CHANGELOG.md)
 > lists what each version has.
 
-Documentation: https://rootnative.github.io/devhub/
+Documentation: https://rootnative.org/devhub/
 
 Source, design, and roadmap: https://github.com/rootnative/devhub
 

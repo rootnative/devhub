@@ -8,7 +8,7 @@ const baseUrl = '/devhub/'
 const config: Config = {
   title: 'DevHub by Root Native',
   tagline: 'Keep every dev build. Launch any one in one click.',
-  url: 'https://rootnative.github.io',
+  url: 'https://rootnative.org',
   baseUrl,
   favicon: 'img/favicon.png',
   onBrokenLinks: 'throw',
@@ -152,7 +152,7 @@ const config: Config = {
               label: 'npm',
               href: 'https://www.npmjs.com/package/@rootnative/devhub',
             },
-            { label: 'Root Native', href: 'https://rootnative.github.io/' },
+            { label: 'Root Native', href: 'https://rootnative.org/' },
           ],
         },
       ],

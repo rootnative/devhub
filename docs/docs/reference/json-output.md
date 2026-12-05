@@ -45,7 +45,7 @@ These commands print their JSON and also exit with `1`:
 | `devhub doctor --json` | `DoctorReport`: `checks`, and for each check its `id`, `label`, `status`, `detail`, and `fix`. |
 
 The full TypeScript types of each output are in
-[`llms.txt`](https://rootnative.github.io/devhub/llms.txt).
+[`llms.txt`](https://rootnative.org/devhub/llms.txt).
 
 ## A build in the list
 

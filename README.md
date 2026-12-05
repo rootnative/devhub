@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://rootnative.github.io/devhub/">
+  <a href="https://rootnative.org/devhub/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/brand/devhub-mark-dark.svg" />
       <img src="assets/brand/devhub-mark.png" alt="DevHub logo" width="112" height="112" />
@@ -24,15 +24,15 @@
 </p>
 
 <p align="center">
-  <a href="https://rootnative.github.io/devhub/"><b>Read the docs</b></a>
+  <a href="https://rootnative.org/devhub/"><b>Read the docs</b></a>
   ·
   <a href="#-commands">Commands</a>
   ·
   <a href="#-quick-start">Quick start</a>
   ·
-  <a href="https://rootnative.github.io/devhub/introduction/">Documentation</a>
+  <a href="https://rootnative.org/devhub/introduction/">Documentation</a>
   ·
-  <a href="https://rootnative.github.io/devhub/llms.txt">LLM docs</a>
+  <a href="https://rootnative.org/devhub/llms.txt">LLM docs</a>
 </p>
 
 <p align="center">
@@ -65,15 +65,15 @@
 
 | Command | What it does |
 | --- | --- |
-| [`devhub sync`](https://rootnative.github.io/devhub/commands/sync/) | Downloads each finished EAS dev client build of the project in the current folder that the store doesn't have. `--all` syncs each project. |
-| [`devhub list`](https://rootnative.github.io/devhub/commands/list/) | Shows the stored builds: project, platform, profile, app version, git commit, date, and the EAS expiry date. |
-| [`devhub where <id>`](https://rootnative.github.io/devhub/commands/where/) | Prints the path of a stored build file. |
-| [`devhub devices`](https://rootnative.github.io/devhub/commands/devices/) | Lists the Android emulators and devices that adb sees, and on macOS the booted iOS simulators. |
-| [`devhub install <id>`](https://rootnative.github.io/devhub/commands/install/) | Installs a stored build on a ready Android emulator or device, or on a booted iOS simulator. |
-| [`devhub match`](https://rootnative.github.io/devhub/commands/match/) | Calculates the native fingerprint of the current project, and shows the stored builds with the same fingerprint. |
-| [`devhub ui`](https://rootnative.github.io/devhub/commands/ui/) | Starts a local server, and opens the DevHub page in the browser. |
-| [`devhub whoami`](https://rootnative.github.io/devhub/commands/whoami/) | Shows the EAS login state. |
-| [`devhub doctor`](https://rootnative.github.io/devhub/commands/doctor/) | Checks the tools and the store, and gives the fix for each problem. |
+| [`devhub sync`](https://rootnative.org/devhub/commands/sync/) | Downloads each finished EAS dev client build of the project in the current folder that the store doesn't have. `--all` syncs each project. |
+| [`devhub list`](https://rootnative.org/devhub/commands/list/) | Shows the stored builds: project, platform, profile, app version, git commit, date, and the EAS expiry date. |
+| [`devhub where <id>`](https://rootnative.org/devhub/commands/where/) | Prints the path of a stored build file. |
+| [`devhub devices`](https://rootnative.org/devhub/commands/devices/) | Lists the Android emulators and devices that adb sees, and on macOS the booted iOS simulators. |
+| [`devhub install <id>`](https://rootnative.org/devhub/commands/install/) | Installs a stored build on a ready Android emulator or device, or on a booted iOS simulator. |
+| [`devhub match`](https://rootnative.org/devhub/commands/match/) | Calculates the native fingerprint of the current project, and shows the stored builds with the same fingerprint. |
+| [`devhub ui`](https://rootnative.org/devhub/commands/ui/) | Starts a local server, and opens the DevHub page in the browser. |
+| [`devhub whoami`](https://rootnative.org/devhub/commands/whoami/) | Shows the EAS login state. |
+| [`devhub doctor`](https://rootnative.org/devhub/commands/doctor/) | Checks the tools and the store, and gives the fix for each problem. |
 
 Each command takes `--json`. Results go to stdout, and progress and warnings
 go to stderr. The exit code is `0` for success, `1` for a failure, and `2`
@@ -119,13 +119,13 @@ npm install --save-dev @rootnative/devhub
 The first `npx expo run:android` builds the app, and DevHub stores the APK.
 The next run with the same native code installs the stored APK, and Gradle
 doesn't run. iOS works the same for a simulator. Read
-[Keep your local builds](https://rootnative.github.io/devhub/guides/local-builds/)
+[Keep your local builds](https://rootnative.org/devhub/guides/local-builds/)
 for each rule.
 
 > [!TIP]
 > EAS deletes old builds. Run `devhub sync --all` every day, so DevHub gets
 > each build first.
-> [Sync every day](https://rootnative.github.io/devhub/guides/daily-sync/)
+> [Sync every day](https://rootnative.org/devhub/guides/daily-sync/)
 > shows the setup for cron, launchd, and Task Scheduler.
 
 ## 💡 Why DevHub
@@ -182,7 +182,7 @@ flowchart LR
 | Xcode | iOS simulators |
 
 Android works on macOS, Windows, and Linux. iOS works on macOS.
-[Installation](https://rootnative.github.io/devhub/installation/) shows the
+[Installation](https://rootnative.org/devhub/installation/) shows the
 setup of each tool.
 
 ## 🗺️ Roadmap
@@ -207,22 +207,22 @@ Each command takes `--json`, so an agent reads the same output as the local
 page. The package ships an [llms.txt](https://llmstxt.org/) file with the
 help of each command, the type of each JSON output, and the core API of its
 version: `node_modules/@rootnative/devhub/llms.txt`. The docs site serves the
-same file at [llms.txt](https://rootnative.github.io/devhub/llms.txt). The
-[For AI agents](https://rootnative.github.io/devhub/reference/ai-agents/)
+same file at [llms.txt](https://rootnative.org/devhub/llms.txt). The
+[For AI agents](https://rootnative.org/devhub/reference/ai-agents/)
 page explains how to use it.
 
 ## 📚 Documentation
 
 | Page | Read it to |
 | --- | --- |
-| [Introduction](https://rootnative.github.io/devhub/introduction/) | Learn what DevHub does, and why |
-| [Installation](https://rootnative.github.io/devhub/installation/) | Install DevHub and its requirements |
-| [Quick start](https://rootnative.github.io/devhub/quick-start/) | Keep, match, and install your first build |
-| [Keep your local builds](https://rootnative.github.io/devhub/guides/local-builds/) | Set up the Expo build cache provider |
-| [Sync every day](https://rootnative.github.io/devhub/guides/daily-sync/) | Run the sync with cron, launchd, or Task Scheduler |
-| [The store](https://rootnative.github.io/devhub/guides/store/) | Learn where DevHub keeps the builds, and how to move the store |
-| [JSON output and exit codes](https://rootnative.github.io/devhub/reference/json-output/) | Read the output of each command in a script |
-| [Security and privacy](https://rootnative.github.io/devhub/reference/security/) | Learn what DevHub reads, writes, and sends |
+| [Introduction](https://rootnative.org/devhub/introduction/) | Learn what DevHub does, and why |
+| [Installation](https://rootnative.org/devhub/installation/) | Install DevHub and its requirements |
+| [Quick start](https://rootnative.org/devhub/quick-start/) | Keep, match, and install your first build |
+| [Keep your local builds](https://rootnative.org/devhub/guides/local-builds/) | Set up the Expo build cache provider |
+| [Sync every day](https://rootnative.org/devhub/guides/daily-sync/) | Run the sync with cron, launchd, or Task Scheduler |
+| [The store](https://rootnative.org/devhub/guides/store/) | Learn where DevHub keeps the builds, and how to move the store |
+| [JSON output and exit codes](https://rootnative.org/devhub/reference/json-output/) | Read the output of each command in a script |
+| [Security and privacy](https://rootnative.org/devhub/reference/security/) | Learn what DevHub reads, writes, and sends |
 | [Package README](packages/devhub/README.md) | Read the full CLI reference |
 
 ## 🧰 Tech stack
@@ -295,7 +295,7 @@ pnpm --filter @rootnative/devhub test -- src/__tests__/cli.test.ts
 
 To report a vulnerability, read [SECURITY.md](SECURITY.md). To learn what
 DevHub reads, writes, and sends, read
-[Security and privacy](https://rootnative.github.io/devhub/reference/security/).
+[Security and privacy](https://rootnative.org/devhub/reference/security/).
 
 ## 🙏 Credits
 

@@ -12,7 +12,7 @@ the cache provider, and the rules for an agent.
 | Where | When to use it |
 | --- | --- |
 | `node_modules/@rootnative/devhub/llms.txt` | DevHub is a dependency of the project. This file describes the installed version, so prefer it. |
-| [`https://rootnative.github.io/devhub/llms.txt`](https://rootnative.github.io/devhub/llms.txt) | DevHub is not installed in the project, for example when you use it globally or with `npx`. |
+| [`https://rootnative.org/devhub/llms.txt`](https://rootnative.org/devhub/llms.txt) | DevHub is not installed in the project, for example when you use it globally or with `npx`. |
 
 ## Rules for an agent
 
@@ -45,7 +45,7 @@ Add these lines to the instruction file of your agent, for example
 This project uses DevHub by Root Native (`@rootnative/devhub`) to keep
 and install Expo development builds. Before you run a `devhub` command,
 read `node_modules/@rootnative/devhub/llms.txt`, or
-https://rootnative.github.io/devhub/llms.txt when the package is not
+https://rootnative.org/devhub/llms.txt when the package is not
 installed. Add `--json` to each `devhub` command. Run `devhub match`
 before a native build.
 ```
