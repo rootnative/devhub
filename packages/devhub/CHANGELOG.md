@@ -12,6 +12,10 @@ and fixes and additions bump the last digit (`0.0.2`).
 - `devhub list` names the store folder on its first line, and
   `devhub list --json` has it as `store`. Then you can see which store a
   command uses, for example when `DEVHUB_HOME` is set in one shell only.
+- When an Electron app runs DevHub, the Node line of `devhub doctor` and
+  of the Setup page says so, for example `Node 24.22.0, bundled with the
+  app`. The app brings its own Node, but `eas` and `npx` still need a Node
+  of the system. `DoctorDeps` has the optional `electronVersion` for this.
 
 ### Changed
 

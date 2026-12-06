@@ -55,6 +55,12 @@ export type DoctorDeps = {
   cwd: string
   /** The version of the Node that runs DevHub, for example `24.11.0`. */
   nodeVersion: string
+  /**
+   * Set when an Electron app runs DevHub. The Node line then says that the
+   * app brings its own Node, because `eas` and `npx` still need the Node of
+   * the system.
+   */
+  electronVersion?: string
 }
 
 /**
@@ -63,7 +69,7 @@ export type DoctorDeps = {
  */
 export async function doctor(deps: DoctorDeps): Promise<DoctorReport> {
   const checks = await Promise.all([
-    checkNode(deps.nodeVersion),
+    checkNode(deps),
     checkStore(deps),
     checkEas(deps),
     checkAndroid(deps),
@@ -97,8 +103,11 @@ export function isAtLeast(version: string, minimum: string): boolean {
   return true
 }
 
-function checkNode(nodeVersion: string): DoctorCheck {
-  const detail = `Node ${nodeVersion}`
+function checkNode({ nodeVersion, electronVersion }: DoctorDeps): DoctorCheck {
+  const detail =
+    electronVersion === undefined
+      ? `Node ${nodeVersion}`
+      : `Node ${nodeVersion}, bundled with the app`
   if (isAtLeast(nodeVersion, NODE_MINIMUM)) {
     return { id: 'node', label: 'Node', status: 'ok', detail }
   }

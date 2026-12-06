@@ -151,6 +151,19 @@ describe('doctor', () => {
     expect(doctorPassed(report)).toBe(false)
   })
 
+  it('names the bundled Node when an Electron app runs DevHub', async () => {
+    const report = await doctor(
+      await deps({ nodeVersion: '24.22.0', electronVersion: '44.9.1' }),
+    )
+
+    expect(check(report, 'node')).toEqual({
+      id: 'node',
+      label: 'Node',
+      status: 'ok',
+      detail: 'Node 24.22.0, bundled with the app',
+    })
+  })
+
   it('keeps NODE_MINIMUM the same as engines.node of the package', () => {
     const engine = pkg.engines.node.replace(/^>=/, '')
 

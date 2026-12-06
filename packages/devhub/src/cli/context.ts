@@ -34,6 +34,8 @@ export type CliContext = {
   uiFiles: string
   /** The version of the Node that runs DevHub, for example `24.11.0`. */
   nodeVersion: string
+  /** Set when an Electron app runs DevHub, for example the desktop app. */
+  electronVersion?: string
 }
 
 export function processContext(): CliContext {
@@ -55,6 +57,7 @@ export function processContext(): CliContext {
     // dist/ui/.
     uiFiles: fileURLToPath(new URL('./ui/', import.meta.url)),
     nodeVersion: process.versions.node,
+    electronVersion: process.versions.electron,
   }
 }
 
