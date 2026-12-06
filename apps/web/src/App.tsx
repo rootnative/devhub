@@ -15,7 +15,7 @@ import {
 import { Motion, MotionConfig } from '@rootnative/inertia'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { getJson, noToken, postJson } from './api/client'
+import { getJson, noToken, postJson, postStream } from './api/client'
 import type {
   BuildList,
   Device,
@@ -173,6 +173,7 @@ function Dashboard({ token, host }: { token: string; host: Host }) {
   // The message stays while the dialog runs its exit animation.
   const [failure, setFailure] = useState({ visible: false, message: '' })
   const [syncing, setSyncing] = useState(false)
+  const [syncLine, setSyncLine] = useState<string>()
   // The snackbar callbacks run after a render, and read the sync state here.
   const syncingRef = useRef(false)
   const [syncDetails, setSyncDetails] = useState<{
@@ -266,9 +267,16 @@ function Dashboard({ token, host }: { token: string; host: Host }) {
     syncingRef.current = true
     setSyncing(true)
     showSyncing()
-    const result = await postJson<SyncReport>('/api/sync', token, host, {})
+    const result = await postStream<SyncReport>(
+      '/api/sync',
+      token,
+      host,
+      {},
+      setSyncLine,
+    )
     syncingRef.current = false
     setSyncing(false)
+    setSyncLine(undefined)
     void builds.reload()
     // A sync that eas-cli refused, for example after a logout, changes the
     // login state.
@@ -346,6 +354,7 @@ function Dashboard({ token, host }: { token: string; host: Host }) {
     <SyncControls
       eas={easStatus(eas.state)}
       syncing={syncing}
+      progress={syncLine}
       onSync={() => void runSync()}
     />
   )

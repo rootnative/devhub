@@ -134,3 +134,8 @@ export type WhoamiReport = {
   user?: string
   message?: string
 }
+
+/** One line of the NDJSON answer of `/api/sync`. */
+export type ApiStreamLine =
+  | { type: 'progress'; text: string }
+  | { type: 'result'; status: number; body: unknown }

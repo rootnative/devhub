@@ -1,4 +1,5 @@
 import type { Host } from '../logic/host'
+import type { ApiStreamLine } from './types'
 
 export type ApiResult<T> =
   { kind: 'ok'; value: T } | { kind: 'error'; message: string }
@@ -34,6 +35,11 @@ export type Fetcher = (
   input: string,
   init: FetchInit,
 ) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>
+
+export type StreamFetcher = (
+  input: string,
+  init: FetchInit,
+) => Promise<Pick<Response, 'ok' | 'status' | 'json' | 'body'>>
 
 /** Reads one API route with the token of this devhub ui run. */
 export function getJson<T>(
@@ -98,6 +104,123 @@ async function call<T>(
     return { kind: 'ok', value: body as T }
   }
   return { kind: 'error', message: errorMessage(response.status, body, host) }
+}
+
+/**
+ * Sends `body` as JSON to a route that streams, and reads its NDJSON answer.
+ * `onProgress` gets each progress line when it comes. The result is in the
+ * last line, because the head of the answer goes out before the first line.
+ */
+export async function postStream<T>(
+  route: string,
+  token: string,
+  host: Host,
+  body: unknown,
+  onProgress: (text: string) => void,
+  fetcher: StreamFetcher = fetch,
+): Promise<ApiResult<T>> {
+  let response
+  try {
+    response = await fetcher(route, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/x-ndjson',
+      },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    return { kind: 'error', message: noAnswer(host) }
+  }
+  // A refusal before the route, for example a token that the server does not
+  // accept, is plain JSON with its own status.
+  if (!response.ok) {
+    let failed: unknown
+    try {
+      failed = await response.json()
+    } catch {
+      failed = undefined
+    }
+    return {
+      kind: 'error',
+      message: errorMessage(response.status, failed, host),
+    }
+  }
+  if (response.body === null) {
+    return { kind: 'error', message: noAnswer(host) }
+  }
+  let result: ApiResult<T> | undefined
+  try {
+    await readLines(response.body, (text) => {
+      const line = parseStreamLine(text)
+      if (line?.type === 'progress') {
+        onProgress(line.text)
+      } else if (line?.type === 'result') {
+        result =
+          line.status >= 200 && line.status < 300
+            ? { kind: 'ok', value: line.body as T }
+            : {
+                kind: 'error',
+                message: errorMessage(line.status, line.body, host),
+              }
+      }
+    })
+  } catch {
+    return { kind: 'error', message: noAnswer(host) }
+  }
+  // No result line: the server stopped before the end of the work.
+  return result ?? { kind: 'error', message: noAnswer(host) }
+}
+
+/** Calls `onLine` for each line of the stream that is not empty. */
+export async function readLines(
+  stream: ReadableStream<Uint8Array>,
+  onLine: (line: string) => void,
+): Promise<void> {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  let rest = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    rest += decoder.decode(value, { stream: !done })
+    const lines = rest.split('\n')
+    rest = lines.pop() ?? ''
+    for (const line of lines) {
+      if (line !== '') {
+        onLine(line)
+      }
+    }
+    if (done) {
+      break
+    }
+  }
+  if (rest !== '') {
+    onLine(rest)
+  }
+}
+
+/** A line of a type that the page does not know gives `undefined`. */
+export function parseStreamLine(text: string): ApiStreamLine | undefined {
+  const value: unknown = JSON.parse(text)
+  if (typeof value !== 'object' || value === null || !('type' in value)) {
+    return undefined
+  }
+  if (value.type === 'progress' && 'text' in value) {
+    return typeof value.text === 'string'
+      ? { type: 'progress', text: value.text }
+      : undefined
+  }
+  if (value.type === 'result' && 'status' in value) {
+    return typeof value.status === 'number'
+      ? {
+          type: 'result',
+          status: value.status,
+          body: 'body' in value ? value.body : undefined,
+        }
+      : undefined
+  }
+  return undefined
 }
 
 /** The message of a failed call: the text of the CLI when the body has one. */

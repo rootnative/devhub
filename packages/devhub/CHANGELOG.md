@@ -34,6 +34,9 @@ and fixes and additions bump the last digit (`0.0.2`).
   folder, so `devhub sync --all` shows which project it syncs. A download
   line gives the count, the platform, and the short build ID, for example
   `my-app: downloading build 1 of 2, Android 4f1c2a9e.`
+- While a sync runs, the toolbar of the `devhub ui` page shows the newest
+  progress line next to Sync, in place of the EAS login state. Before,
+  only the terminal of `devhub ui` showed the progress.
 - `installProblem` in `devhub list --json` and `devhub match --json` names
   no build ID. It starts with "This build", because the record has `id`,
   and the page shows it under the row of the build. `devhub install` still

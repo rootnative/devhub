@@ -124,8 +124,11 @@ no login.
 
 Click Sync to run `devhub sync --all`. While the sync runs, a message at
 the bottom of the window says so, and a thin bar shows on the top edge of
-the page. Nothing else on the page moves. The terminal of `devhub ui`
-shows the progress. When the sync ends, the message gives the count of new
+the page. Next to Sync, the newest progress line takes the place of the
+EAS login state, for example
+`my-app: downloading build 1 of 2, Android 4f1c2a9e.` It's the same line
+that the terminal of `devhub ui` shows. Nothing else on the page moves.
+When the sync ends, the message gives the count of new
 builds, and the page reads the builds again. Each new build has an amber
 tint for a short time.
 

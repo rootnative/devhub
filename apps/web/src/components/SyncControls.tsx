@@ -17,19 +17,25 @@ const styles = StyleSheet.create({
   label: { flexShrink: 1 },
 })
 
-/** The EAS login state, and the Sync button that needs the login. */
+/**
+ * The EAS login state, and the Sync button that needs the login. While a sync
+ * runs, the newest progress line takes the place of the login state.
+ */
 export function SyncControls({
   eas,
   syncing,
+  progress,
   onSync,
 }: {
   eas: EasStatus
   syncing: boolean
+  progress: string | undefined
   onSync: () => void
 }) {
   const { colors } = useTheme()
   const sky = useHue('sky')
-  const warn = eas.tone === 'warn'
+  const warn = progress === undefined && eas.tone === 'warn'
+  const icon = progress === undefined ? eas.icon : SYNC_ICON
   const syncButton = (
     <Button
       variant="filled"
@@ -48,12 +54,8 @@ export function SyncControls({
   return (
     <Row gap="md" align="center" style={styles.controls}>
       <View style={styles.eas} accessibilityLiveRegion="polite">
-        {eas.icon !== undefined && (
-          <Icon
-            source={eas.icon}
-            size={15}
-            color={warn ? colors.error : sky.ink}
-          />
+        {icon !== undefined && (
+          <Icon source={icon} size={15} color={warn ? colors.error : sky.ink} />
         )}
         <Typography
           variant="labelMedium"
@@ -61,7 +63,7 @@ export function SyncControls({
           numberOfLines={1}
           style={styles.label}
         >
-          {eas.label}
+          {progress ?? eas.label}
         </Typography>
       </View>
       {eas.reason === undefined ? (

@@ -4,8 +4,11 @@ import {
   noAnswer,
   noToken,
   postJson,
+  postStream,
+  readLines,
   tokenRefused,
   type Fetcher,
+  type StreamFetcher,
 } from '../api/client'
 
 function answer(status: number, body: unknown): Fetcher {
@@ -150,5 +153,177 @@ describe('postJson', () => {
         answer(422, { error: message }),
       ),
     ).toEqual({ kind: 'error', message })
+  })
+})
+
+function byteStream(
+  chunks: Uint8Array<ArrayBuffer>[],
+): ReadableStream<Uint8Array<ArrayBuffer>> {
+  return new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(chunk)
+      }
+      controller.close()
+    },
+  })
+}
+
+function textStream(chunks: string[]): ReadableStream<Uint8Array<ArrayBuffer>> {
+  const encoder = new TextEncoder()
+  return byteStream(chunks.map((chunk) => encoder.encode(chunk)))
+}
+
+function streamed(chunks: string[]): StreamFetcher {
+  return async () => ({
+    ok: true,
+    status: 200,
+    json: async () => {
+      throw new SyntaxError('Unexpected token')
+    },
+    body: textStream(chunks),
+  })
+}
+
+const RESULT = '{"type":"result","status":200,"body":{"projects":[]}}\n'
+
+describe('postStream', () => {
+  it('asks for NDJSON, gives each progress line, and returns the result', async () => {
+    const calls: unknown[] = []
+    const progress: string[] = []
+    const fetcher: StreamFetcher = async (input, init) => {
+      calls.push([input, init])
+      return streamed([
+        '{"type":"progress","text":"app: rea',
+        'ding."}\n{"type":"progress","text":"app: downloading build 1 of 1, Android aaaa1111."}\n',
+        RESULT,
+      ])(input, init)
+    }
+
+    expect(
+      await postStream(
+        '/api/sync',
+        'abc',
+        'browser',
+        {},
+        (text) => progress.push(text),
+        fetcher,
+      ),
+    ).toEqual({ kind: 'ok', value: { projects: [] } })
+    expect(progress).toEqual([
+      'app: reading.',
+      'app: downloading build 1 of 1, Android aaaa1111.',
+    ])
+    expect(calls).toEqual([
+      [
+        '/api/sync',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer abc',
+            'Content-Type': 'application/json',
+            Accept: 'application/x-ndjson',
+          },
+          body: '{}',
+        },
+      ],
+    ])
+  })
+
+  it('gives the message of the result line for a failed status', async () => {
+    const message = 'Another devhub sync runs now (process 7).'
+
+    expect(
+      await postStream(
+        '/api/sync',
+        'abc',
+        'browser',
+        {},
+        () => {},
+        streamed([
+          `{"type":"result","status":422,"body":{"error":"${message}"}}`,
+        ]),
+      ),
+    ).toEqual({ kind: 'error', message })
+  })
+
+  it('gives the plain JSON message of a refusal before the route', async () => {
+    expect(
+      await postStream(
+        '/api/sync',
+        'old',
+        'desktop',
+        {},
+        () => {},
+        async () => ({
+          ok: false,
+          status: 401,
+          json: async () => ({ error: 'x' }),
+          body: null,
+        }),
+      ),
+    ).toEqual({ kind: 'error', message: tokenRefused('desktop') })
+  })
+
+  it.each(['browser', 'desktop'] as const)(
+    'gives the no-answer message of the %s when the stream ends with no result line',
+    async (host) => {
+      expect(
+        await postStream(
+          '/api/sync',
+          'abc',
+          host,
+          {},
+          () => {},
+          streamed(['{"type":"progress","text":"app: reading."}\n']),
+        ),
+      ).toEqual({ kind: 'error', message: noAnswer(host) })
+    },
+  )
+
+  it('gives the no-answer message when the request fails', async () => {
+    expect(
+      await postStream(
+        '/api/sync',
+        'abc',
+        'browser',
+        {},
+        () => {},
+        async () => {
+          throw new TypeError('Failed to fetch')
+        },
+      ),
+    ).toEqual({ kind: 'error', message: noAnswer('browser') })
+  })
+
+  it('skips a line of a type that the page does not know', async () => {
+    const progress: string[] = []
+
+    expect(
+      await postStream(
+        '/api/sync',
+        'abc',
+        'browser',
+        {},
+        (text) => progress.push(text),
+        streamed(['{"type":"later","text":"x"}\n', RESULT]),
+      ),
+    ).toEqual({ kind: 'ok', value: { projects: [] } })
+    expect(progress).toEqual([])
+  })
+})
+
+describe('readLines', () => {
+  it('joins a character that two chunks split, and keeps a last line with no line end', async () => {
+    const bytes = new TextEncoder().encode('caf\u00e9: one\ntwo')
+    const cut = 4
+    const lines: string[] = []
+
+    await readLines(
+      byteStream([bytes.slice(0, cut), bytes.slice(cut)]),
+      (line) => lines.push(line),
+    )
+
+    expect(lines).toEqual(['caf\u00e9: one', 'two'])
   })
 })
