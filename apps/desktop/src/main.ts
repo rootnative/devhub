@@ -4,6 +4,7 @@ import {
   dialog,
   Menu,
   nativeTheme,
+  Notification,
   session,
   shell,
   Tray,
@@ -27,6 +28,7 @@ import {
   openedAtLogin,
 } from './login'
 import { decideNavigation } from './navigation'
+import { syncNotice, type Notice } from './notice'
 import {
   DEFAULT_SETTINGS,
   readSettings,
@@ -56,6 +58,9 @@ let childEnvironment: NodeJS.ProcessEnv | undefined
 let settings: AppSettings = DEFAULT_SETTINGS
 let syncChild: SyncChild | undefined
 let dailySync: DailySync | undefined
+// Each shown notice, so the garbage collector keeps it until a click or a
+// close, and the click still reaches the app.
+const notices = new Set<Notification>()
 
 // One app runs at a time, so one devhub ui child serves one window. A second
 // start shows the window of the first.
@@ -139,7 +144,7 @@ async function start(): Promise<void> {
     now: () => new Date(),
     enabled: () => settings.dailySync,
     lastSyncAt: () => settings.lastSyncAt,
-    sync: runBackgroundSync,
+    sync: () => runBackgroundSync(false),
   })
 }
 
@@ -161,8 +166,9 @@ async function saveSettings(next: AppSettings): Promise<void> {
 /**
  * Runs `devhub sync --all --json` in the background. A run that another sync
  * stopped (exit code 3) does not count, so the next check tries again.
+ * `manual`: the user chose Sync Now.
  */
-async function runBackgroundSync(): Promise<void> {
+async function runBackgroundSync(manual: boolean): Promise<void> {
   if (syncChild !== undefined || childEnvironment === undefined) {
     return
   }
@@ -174,6 +180,7 @@ async function runBackgroundSync(): Promise<void> {
       return
     }
     const outcome = readSyncOutcome(code, stdout, stderr)
+    notify(syncNotice(outcome, manual))
     if (outcome.kind === 'busy') {
       process.stderr.write(
         'Another sync runs now. The background sync tries again at the next check.\n',
@@ -185,6 +192,22 @@ async function runBackgroundSync(): Promise<void> {
     syncChild = undefined
     updateTrayMenu()
   }
+}
+
+/** A click opens the window, and loads the page again for the new builds. */
+function notify(notice: Notice | undefined): void {
+  if (notice === undefined || !Notification.isSupported()) {
+    return
+  }
+  const notification = new Notification(notice)
+  notification.on('click', () => {
+    notices.delete(notification)
+    mainWindow?.webContents.reload()
+    void showWindow()
+  })
+  notification.on('close', () => notices.delete(notification))
+  notices.add(notification)
+  notification.show()
 }
 
 async function toggleDailySync(): Promise<void> {
@@ -256,7 +279,7 @@ function runTrayAction(action: TrayAction): void {
       app.quit()
       return
     case 'sync-now':
-      void runBackgroundSync()
+      void runBackgroundSync(true)
       return
     case 'toggle-daily-sync':
       void toggleDailySync()

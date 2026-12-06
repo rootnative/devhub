@@ -9,7 +9,7 @@ export type SyncReport = {
   projects: {
     project: string
     status: string
-    builds: { id: string; status: string }[]
+    builds: { id: string; status: string; error?: string }[]
     error?: string
   }[]
 }
