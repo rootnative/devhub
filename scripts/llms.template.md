@@ -64,7 +64,8 @@ desktop app. They are the plan only.
   JSON and exits with `1` when no stored build matches. `devhub whoami --json`
   prints its JSON and exits with `1` when eas-cli has no login.
   `devhub doctor --json` prints its JSON and exits with `1` when a check has
-  the status `fail`.
+  the status `fail`. `devhub sync` exits with `3` when another sync holds
+  the store lock. Try again later.
 - When a command fails because a tool is missing, run
   `devhub doctor --json`. Each check with `warn` or `fail` has a `fix`.
 - `<id>` is the EAS build ID, or a unique start of it. `devhub list --json`
@@ -87,7 +88,7 @@ desktop app. They are the plan only.
   `ListedBuild`: give its `id` to `devhub install`.
 - `devhub ui` runs until Ctrl+C. To read data, use the commands with
   `--json`, not the page.
-- Only one sync runs at a time. A second sync stops with exit code `1` and
+- Only one sync runs at a time. A second sync stops with exit code `3` and
   a message that names the process of the first one.
 - A dev client is a debug build. Its JavaScript runs in development mode, so
   it does not show the speed of the app in production.

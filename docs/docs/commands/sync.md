@@ -136,5 +136,6 @@ changes nothing, so it can run while another sync runs.
 | Code | Meaning |
 | --- | --- |
 | `0` | Each project synced. |
-| `1` | A project failed, eas-cli did not start, or another sync runs now. |
+| `1` | A project failed, or eas-cli did not start. |
 | `2` | A usage error, for example an unknown option. |
+| `3` | Another sync runs now. Try again when it ends. |

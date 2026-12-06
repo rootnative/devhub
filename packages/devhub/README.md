@@ -68,7 +68,8 @@ Options of `devhub sync`:
 accept `--json`.
 Results go to stdout.
 Progress and warnings go to stderr. The exit code is `0` for success, `1` for
-a failure, and `2` for a usage error.
+a failure, and `2` for a usage error. `devhub sync` exits with `3` when
+another sync runs.
 
 An AI agent can read `llms.txt` in the package. It gives the help of each
 command, the type of each `--json` output, and the core API of the installed
@@ -423,7 +424,7 @@ To remove it, run
 `Unregister-ScheduledTask -TaskName 'DevHub by Root Native sync'`.
 
 Two syncs cannot run at the same time. If a scheduled sync starts while
-another sync runs, it stops with a message and exit code `1`.
+another sync runs, it stops with a message and exit code `3`.
 
 ## License
 

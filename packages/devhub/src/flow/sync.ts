@@ -66,7 +66,10 @@ export async function syncBuilds(
     )
     return { kind: 'ok', value: report }
   } catch (error) {
-    if (error instanceof EasCliError || error instanceof StoreLockedError) {
+    if (error instanceof StoreLockedError) {
+      return { ...failure(error.message), busy: true }
+    }
+    if (error instanceof EasCliError) {
       return failure(error.message)
     }
     throw error

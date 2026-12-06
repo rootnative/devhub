@@ -15,6 +15,8 @@ export const EXIT_CODE = {
   ok: 0,
   failure: 1,
   usage: 2,
+  /** Another sync holds the store lock. A scheduled sync can try again later. */
+  busy: 3,
 } as const
 
 /** Everything a command reads from the process. A test gives fakes. */
@@ -119,5 +121,5 @@ export function flowError(io: Io, error: FlowError, command: string): number {
     return usageError(io, error.message, command)
   }
   io.err(error.message)
-  return EXIT_CODE.failure
+  return error.busy ? EXIT_CODE.busy : EXIT_CODE.failure
 }

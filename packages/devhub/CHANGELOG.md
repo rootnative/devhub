@@ -19,6 +19,9 @@ and fixes and additions bump the last digit (`0.0.2`).
 
 ### Changed
 
+- `devhub sync` exits with `3`, not `1`, when another sync holds the store
+  lock. A script or a scheduled task can then tell a busy store from a
+  failure, and try again later.
 - The messages that the `devhub ui` page also shows don't say "run the
   command again", because the page has no command. A message of an
   install says "start the install again", and a message of a sync says

@@ -19,6 +19,7 @@ the same output.
 | `0` | Success. |
 | `1` | A failure. stdout is empty, and stderr holds the message with the fix. |
 | `2` | A usage error, for example an unknown option or a missing argument. |
+| `3` | `devhub sync` only: another sync holds the store lock. Try again later. |
 
 These commands print their JSON and also exit with `1`:
 

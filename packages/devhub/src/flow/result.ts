@@ -5,8 +5,16 @@
  */
 export type FlowResult<T> = { kind: 'ok'; value: T } | FlowError
 
-/** `usage`: the fix is an option of the command, so the CLI exit code is 2. */
-export type FlowError = { kind: 'error'; message: string; usage: boolean }
+/**
+ * `usage`: the fix is an option of the command, so the CLI exit code is 2.
+ * `busy`: another sync holds the store lock, so the CLI exit code is 3.
+ */
+export type FlowError = {
+  kind: 'error'
+  message: string
+  usage: boolean
+  busy?: boolean
+}
 
 export function failure(message: string): FlowError {
   return { kind: 'error', message, usage: false }

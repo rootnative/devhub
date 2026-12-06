@@ -5,6 +5,7 @@ import pkg from '../../package.json' with { type: 'json' }
 import { EXIT_CODE, run } from '../cli/run'
 import type { EasBuild } from '../eas/build'
 import { buildFolder } from '../store/builds'
+import { acquireSyncLock, StoreLockedError } from '../store/lock'
 import {
   capture,
   easBuild,
@@ -415,6 +416,27 @@ describe('devhub sync', () => {
     expect(code).toBe(EXIT_CODE.failure)
     expect(out).toEqual([])
     expect(err.join('\n')).toContain('Run "eas login"')
+  })
+
+  it('exits 3 with the lock message while another sync runs', async () => {
+    const { home, project } = await setup()
+    const eas = fakeEas({ development: [easBuild({ id: ID_A })] })
+    const { io, out, err } = capture()
+    const lock = await acquireSyncLock(home)
+
+    try {
+      const code = await run(
+        ['sync', '--json'],
+        testContext({ io, home, cwd: project, run: eas.run }),
+      )
+
+      expect(code).toBe(EXIT_CODE.busy)
+      expect(code).toBe(3)
+      expect(out).toEqual([])
+      expect(err).toEqual([new StoreLockedError(process.pid).message])
+    } finally {
+      await lock.release()
+    }
   })
 
   it('syncs each known project with --all, and exits 1 when one fails', async () => {

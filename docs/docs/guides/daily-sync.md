@@ -124,5 +124,5 @@ Unregister-ScheduledTask -TaskName 'DevHub by Root Native sync'
 ## Two syncs at the same time
 
 Two syncs cannot run at the same time. If a scheduled sync starts while
-another sync runs, it stops with a message and exit code `1`. The next
+another sync runs, it stops with a message and exit code `3`. The next
 day's sync downloads what it did not.
