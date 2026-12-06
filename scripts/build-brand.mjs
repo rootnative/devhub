@@ -3,7 +3,7 @@
 //
 //   pnpm run build:brand
 //
-// assets/brand/* and docs/static/img/* are output. Edit the constants here,
+// assets/brand/*, docs/static/img/*, and apps/desktop/assets/tray/* are output. Edit the constants here,
 // run the script, and commit the result. Never edit an output by hand. The
 // script is byte-idempotent: a run with no change gives no diff.
 //
@@ -42,6 +42,7 @@ import { deflateSync } from 'node:zlib'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BRAND_DIR = path.join(ROOT, 'assets', 'brand')
 const DOCS_IMG_DIR = path.join(ROOT, 'docs', 'static', 'img')
+const TRAY_DIR = path.join(ROOT, 'apps', 'desktop', 'assets', 'tray')
 
 // The docs tokens --rn-accent and --rn-accent-strong in
 // docs/src/css/custom.css, and the tones in apps/web/src/theme.ts, hold the
@@ -377,6 +378,33 @@ write(
   renderMark({ ...COMPACT, size: 180, scale: 0.94 }),
 )
 write(path.join(DOCS_IMG_DIR, 'social-card.png'), renderSocialCard())
+
+// The icon of the desktop app in the menu bar of macOS. macOS reads only the
+// alpha of an image whose name ends in "Template", and paints it in the color
+// of the menu bar, so both pieces are black and the cut keeps them apart.
+// Electron loads the @2x file on a Retina screen.
+const TRAY_TEMPLATE = {
+  tones: { soft: '#000000', strong: '#000000' },
+  shapeList: COMPACT_SHAPES,
+}
+const TRAY_SCALE = 0.875
+write(
+  path.join(TRAY_DIR, 'trayTemplate.png'),
+  renderMark({ ...TRAY_TEMPLATE, size: 16, scale: TRAY_SCALE }),
+)
+write(
+  path.join(TRAY_DIR, 'trayTemplate@2x.png'),
+  renderMark({ ...TRAY_TEMPLATE, size: 32, scale: TRAY_SCALE }),
+)
+// The tray icon on Windows and Linux, in color.
+write(
+  path.join(TRAY_DIR, 'tray.png'),
+  renderMark({ ...COMPACT, size: 16, scale: TRAY_SCALE }),
+)
+write(
+  path.join(TRAY_DIR, 'tray@2x.png'),
+  renderMark({ ...COMPACT, size: 32, scale: TRAY_SCALE }),
+)
 
 console.log(`Wrote ${written.length} brand assets:`)
 for (const file of written) console.log(`  ${file}`)

@@ -11,6 +11,8 @@ directories:
 
 files:
   - dist/**/*
+  # The tray icons, from scripts/build-brand.mjs.
+  - assets/**/*
 
 # The app has no native module.
 npmRebuild: false
