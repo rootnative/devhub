@@ -9,7 +9,12 @@ import {
 import type { AddressInfo } from 'node:net'
 import type { CliContext } from '../cli/context'
 import { errorMessage } from '../flow/result'
-import { API_ROUTES, apiError, type ApiResponse } from './api'
+import {
+  API_ROUTES,
+  apiError,
+  type ApiResponse,
+  type ApiStreamLine,
+} from './api'
 import { contentType, pageFile } from './files'
 import { LOOPBACK, refusal, serverOrigin } from './guard'
 
@@ -34,6 +39,8 @@ export type UiServer = {
 
 const MAX_BODY_BYTES = 64 * 1024
 
+const NDJSON = 'application/x-ndjson'
+
 // The server sends no CORS headers, so a page of another origin cannot read
 // a response. The web runtime writes its styles into <style> elements at
 // run time and supports no nonce, so the page needs 'unsafe-inline' for
@@ -52,7 +59,7 @@ export async function startUiServer(
   let busy = 0
   const server = createServer((request, response) => {
     handle(request, response).catch((error: unknown) => {
-      const message = `DevHub hit an error that it did not expect: ${errorMessage(error)}`
+      const message = unexpected(error)
       options.context.io.err(message)
       if (!response.headersSent) {
         sendJson(response, apiError(500, message))
@@ -108,10 +115,21 @@ export async function startUiServer(
     busy++
     try {
       const body = method === 'POST' ? await readJsonBody(request) : undefined
-      sendJson(
-        response,
-        body?.error ?? (await route.handle(body?.value, options.context)),
-      )
+      const { context } = options
+      if (body?.error !== undefined) {
+        sendJson(response, body.error)
+      } else if (route.stream && accepts(request.headers.accept, NDJSON)) {
+        await sendStream(response, context, (progress) =>
+          route.handle(body?.value, context, progress),
+        )
+      } else {
+        sendJson(
+          response,
+          await route.handle(body?.value, context, (text) =>
+            context.io.err(text),
+          ),
+        )
+      }
     } finally {
       busy--
     }
@@ -216,6 +234,54 @@ function sendJson(
     'Cache-Control': 'no-store',
   })
   response.end(text)
+}
+
+/**
+ * Sends each progress line when it comes, and the result in the last line.
+ * The head goes out before the first line, so the status of the result is in
+ * the last line, not in the head. The server log gets each line too.
+ */
+async function sendStream(
+  response: ServerResponse,
+  context: CliContext,
+  handle: (progress: (text: string) => void) => Promise<ApiResponse>,
+): Promise<void> {
+  response.writeHead(200, {
+    ...SECURITY_HEADERS,
+    'Content-Type': `${NDJSON}; charset=utf-8`,
+    'Cache-Control': 'no-store',
+  })
+  response.flushHeaders()
+  // The page can close the connection. The work then runs to its end, the
+  // same as when nobody reads the answer.
+  const send = (line: ApiStreamLine) => {
+    if (!response.destroyed) {
+      response.write(`${JSON.stringify(line)}\n`)
+    }
+  }
+  let result: ApiResponse
+  try {
+    result = await handle((text) => {
+      context.io.err(text)
+      send({ type: 'progress', text })
+    })
+  } catch (error) {
+    const message = unexpected(error)
+    context.io.err(message)
+    result = apiError(500, message)
+  }
+  send({ type: 'result', status: result.status, body: result.body })
+  response.end()
+}
+
+function accepts(accept: string | undefined, type: string): boolean {
+  return (accept ?? '')
+    .split(',')
+    .some((entry) => entry.split(';')[0]?.trim().toLowerCase() === type)
+}
+
+function unexpected(error: unknown): string {
+  return `DevHub hit an error that it did not expect: ${errorMessage(error)}`
 }
 
 function sendText(

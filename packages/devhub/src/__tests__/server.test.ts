@@ -164,6 +164,14 @@ function json(reply: Reply): unknown {
   return JSON.parse(reply.text)
 }
 
+/** The lines of a streamed answer, which is NDJSON. */
+function lines(reply: Reply): unknown[] {
+  return reply.text
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => JSON.parse(line))
+}
+
 /** Runs one CLI command, and returns its stdout as JSON and its stderr. */
 async function cliJson(
   argv: string[],
@@ -524,6 +532,106 @@ describe('devhub ui API', () => {
     } finally {
       await lock.release()
     }
+  })
+
+  describe('with Accept: application/x-ndjson', () => {
+    const streamed = (ui: RunningUi) => ({
+      ...ui.post(),
+      accept: 'application/x-ndjson',
+    })
+
+    it('POST /api/sync streams each progress line, and then the status and the JSON of devhub sync --all --json', async () => {
+      const { context } = await syncSetup()
+      const ui = await startUi(context)
+      const progress =
+        'app: reading the EAS builds of the profile "development".'
+
+      const reply = await send(ui.port, {
+        method: 'POST',
+        path: '/api/sync',
+        headers: streamed(ui),
+        body: '{}',
+      })
+
+      expect(reply.status).toBe(200)
+      expect(reply.headers['content-type']).toBe(
+        'application/x-ndjson; charset=utf-8',
+      )
+      const cli = await cliJson(['sync', '--all', '--json'], context)
+      expect(lines(reply)).toEqual([
+        { type: 'progress', text: progress },
+        { type: 'result', status: 200, body: cli.json },
+      ])
+      expect(ui.err).toContain(progress)
+    })
+
+    it('POST /api/sync gives the status 422 and the lock message in the last line while a sync runs', async () => {
+      const { home, context } = await syncSetup()
+      const ui = await startUi(context)
+      const lock = await acquireSyncLock(home)
+
+      try {
+        const reply = await send(ui.port, {
+          method: 'POST',
+          path: '/api/sync',
+          headers: streamed(ui),
+        })
+
+        expect(reply.status).toBe(200)
+        expect(lines(reply)).toEqual([
+          {
+            type: 'result',
+            status: 422,
+            body: { error: new StoreLockedError(process.pid).message },
+          },
+        ])
+      } finally {
+        await lock.release()
+      }
+    })
+
+    it('POST /api/sync gives the status 500 in the last line for an error that the code did not expect', async () => {
+      const { context } = await syncSetup()
+      const ui = await startUi({
+        ...context,
+        run: () => Promise.reject(new Error('boom')),
+      })
+
+      const reply = await send(ui.port, {
+        method: 'POST',
+        path: '/api/sync',
+        headers: streamed(ui),
+      })
+
+      expect(reply.status).toBe(200)
+      expect(lines(reply)).toEqual([
+        {
+          type: 'result',
+          status: 500,
+          body: { error: 'DevHub hit an error that it did not expect: boom' },
+        },
+      ])
+      expect(ui.err).toContain(
+        'DevHub hit an error that it did not expect: boom',
+      )
+    })
+
+    it('POST /api/sync with a body that is not JSON gives 400, not a stream', async () => {
+      const { context } = await syncSetup()
+      const ui = await startUi(context)
+
+      const reply = await send(ui.port, {
+        method: 'POST',
+        path: '/api/sync',
+        headers: streamed(ui),
+        body: '{',
+      })
+
+      expect(reply.status).toBe(400)
+      expect(json(reply)).toEqual({
+        error: 'The request body is not valid JSON.',
+      })
+    })
   })
 
   it('gives 500 for an error that the code did not expect, and keeps running', async () => {

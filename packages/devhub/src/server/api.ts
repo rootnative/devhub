@@ -12,9 +12,24 @@ import { resolveHome } from '../store/home'
 
 export type ApiResponse = { status: number; body: unknown }
 
+/** One line of a streamed answer, which is NDJSON. */
+export type ApiStreamLine =
+  | { type: 'progress'; text: string }
+  | { type: 'result'; status: number; body: unknown }
+
 type ApiRoute = {
   method: 'GET' | 'POST'
-  handle: (body: unknown, context: CliContext) => Promise<ApiResponse>
+  /**
+   * `true`: when the request accepts `application/x-ndjson`, the answer
+   * streams each progress line as it comes, and then the status and the body
+   * in a last line. Another request gets the plain JSON answer.
+   */
+  stream?: boolean
+  handle: (
+    body: unknown,
+    context: CliContext,
+    progress: (text: string) => void,
+  ) => Promise<ApiResponse>
 }
 
 /** Each route returns the JSON of one CLI command with `--json`. */
@@ -33,7 +48,7 @@ export const API_ROUTES: Readonly<Record<string, ApiRoute>> = {
   },
   '/api/install': {
     method: 'POST',
-    handle: async (body, context) => {
+    handle: async (body, context, progress) => {
       // The page always names the device, so the server never selects one.
       if (
         !isRecord(body) ||
@@ -48,7 +63,7 @@ export const API_ROUTES: Readonly<Record<string, ApiRoute>> = {
       return fromFlow(
         await installStoredBuild(
           { id: body.id, device: body.device },
-          { ...context, progress: (text) => context.io.err(text) },
+          { ...context, progress },
         ),
       )
     },
@@ -69,11 +84,12 @@ export const API_ROUTES: Readonly<Record<string, ApiRoute>> = {
   },
   '/api/sync': {
     method: 'POST',
-    handle: async (_body, context) =>
+    stream: true,
+    handle: async (_body, context, progress) =>
       fromFlow(
         await syncBuilds(
           { all: true, extraProfiles: [], dryRun: false },
-          { ...context, progress: (text) => context.io.err(text) },
+          { ...context, progress },
         ),
       ),
   },
