@@ -80,3 +80,36 @@ function exitMessage(code: number, stderr: string): string {
   const text = stderr.trim()
   return `devhub ui exited with code ${code} before it gave its URL.${text === '' ? '' : `\n\n${text}`}`
 }
+
+export type SyncChild = {
+  process: UtilityProcess
+  /** Resolves when the child exits, with its exit code and its output. */
+  done: Promise<{ code: number; stdout: string; stderr: string }>
+}
+
+/**
+ * Starts `devhub sync --all --json` as a second child, for a sync in the
+ * background. It uses the same store lock as a sync from the page.
+ */
+export function startSyncChild(bin: string, env: NodeJS.ProcessEnv): SyncChild {
+  const child = utilityProcess.fork(bin, ['sync', '--all', '--json'], {
+    stdio: 'pipe',
+    serviceName: 'devhub sync',
+    env,
+  })
+  let stdout = ''
+  let stderr = ''
+  child.stdout?.on('data', (chunk: Buffer) => {
+    stdout += chunk.toString()
+  })
+  child.stderr?.on('data', (chunk: Buffer) => {
+    stderr += chunk.toString()
+    process.stderr.write(chunk)
+  })
+  const done = new Promise<{ code: number; stdout: string; stderr: string }>(
+    (resolve) => {
+      child.on('exit', (code) => resolve({ code, stdout, stderr }))
+    },
+  )
+  return { process: child, done }
+}

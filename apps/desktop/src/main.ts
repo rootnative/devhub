@@ -11,7 +11,14 @@ import {
 } from 'electron'
 import { desktopPageUrl } from './announcement'
 import { THEME_COOKIE, frameOptions, themeSource } from './chrome'
-import { devhubBin, startUiChild, type UiChild } from './child'
+import {
+  devhubBin,
+  startSyncChild,
+  startUiChild,
+  type SyncChild,
+  type UiChild,
+} from './child'
+import { startDailySync, type DailySync } from './daily-sync'
 import {
   LOGIN_ITEMS_URL,
   loginItemOptions,
@@ -20,7 +27,15 @@ import {
   openedAtLogin,
 } from './login'
 import { decideNavigation } from './navigation'
+import {
+  DEFAULT_SETTINGS,
+  readSettings,
+  settingsFile,
+  writeSettings,
+  type AppSettings,
+} from './settings'
 import { childEnv } from './shell-env'
+import { readSyncOutcome } from './sync-outcome'
 import {
   trayIconPath,
   trayMenu,
@@ -37,6 +52,10 @@ let mainWindow: BrowserWindow | undefined
 // A module value, so the garbage collector keeps the icon.
 let tray: Tray | undefined
 let quitting = false
+let childEnvironment: NodeJS.ProcessEnv | undefined
+let settings: AppSettings = DEFAULT_SETTINGS
+let syncChild: SyncChild | undefined
+let dailySync: DailySync | undefined
 
 // One app runs at a time, so one devhub ui child serves one window. A second
 // start shows the window of the first.
@@ -60,6 +79,10 @@ app.on('window-all-closed', () => {
 // on `devhub ui`. The app quits when the child has exited.
 app.on('before-quit', (event) => {
   quitting = true
+  // The next sync takes the stale lock, and downloads an incomplete build
+  // again, so a background sync can stop at once.
+  syncChild?.process.kill()
+  dailySync?.stop()
   if (child === undefined || child.exited()) {
     return
   }
@@ -85,12 +108,15 @@ async function start(): Promise<void> {
   if (!visible) {
     app.dock?.hide()
   }
-  const [env] = await Promise.all([
+  const [env, , saved] = await Promise.all([
     childEnv(process.platform, process.env, (line) =>
       process.stderr.write(`${line}\n`),
     ),
     followThemeChoice(),
+    readSettings(settingsPath()),
   ])
+  childEnvironment = env
+  settings = saved
   child = startUiChild(devhubBin(), env)
   let url: string
   try {
@@ -109,6 +135,62 @@ async function start(): Promise<void> {
   })
   openWindow(desktopPageUrl(url), visible)
   createTray()
+  dailySync = startDailySync({
+    now: () => new Date(),
+    enabled: () => settings.dailySync,
+    lastSyncAt: () => settings.lastSyncAt,
+    sync: runBackgroundSync,
+  })
+}
+
+function settingsPath(): string {
+  return settingsFile(app.getPath('userData'))
+}
+
+async function saveSettings(next: AppSettings): Promise<void> {
+  settings = next
+  try {
+    await writeSettings(settingsPath(), next)
+  } catch (error) {
+    process.stderr.write(
+      `DevHub cannot save its settings: ${error instanceof Error ? error.message : String(error)}\n`,
+    )
+  }
+}
+
+/**
+ * Runs `devhub sync --all --json` in the background. A run that another sync
+ * stopped (exit code 3) does not count, so the next check tries again.
+ */
+async function runBackgroundSync(): Promise<void> {
+  if (syncChild !== undefined || childEnvironment === undefined) {
+    return
+  }
+  syncChild = startSyncChild(devhubBin(), childEnvironment)
+  updateTrayMenu()
+  try {
+    const { code, stdout, stderr } = await syncChild.done
+    if (quitting) {
+      return
+    }
+    const outcome = readSyncOutcome(code, stdout, stderr)
+    if (outcome.kind === 'busy') {
+      process.stderr.write(
+        'Another sync runs now. The background sync tries again at the next check.\n',
+      )
+      return
+    }
+    await saveSettings({ ...settings, lastSyncAt: new Date().toISOString() })
+  } finally {
+    syncChild = undefined
+    updateTrayMenu()
+  }
+}
+
+async function toggleDailySync(): Promise<void> {
+  await saveSettings({ ...settings, dailySync: !settings.dailySync })
+  updateTrayMenu()
+  await dailySync?.check()
 }
 
 function createTray(): void {
@@ -133,11 +215,16 @@ function updateTrayMenu(): void {
 }
 
 function trayState(): TrayState {
-  if (!loginItemSupported(process.platform)) {
-    return {}
+  const state: TrayState = {
+    syncing: syncChild !== undefined,
+    dailySync: settings.dailySync,
   }
-  const settings = app.getLoginItemSettings(loginItemOptions(process.platform))
-  return { login: loginState(settings) }
+  if (loginItemSupported(process.platform)) {
+    state.login = loginState(
+      app.getLoginItemSettings(loginItemOptions(process.platform)),
+    )
+  }
+  return state
 }
 
 function menuItem(item: TrayItem): MenuItemConstructorOptions {
@@ -152,7 +239,11 @@ function menuItem(item: TrayItem): MenuItemConstructorOptions {
         click: () => runTrayAction(item.action),
       }
     case 'action':
-      return { label: item.label, click: () => runTrayAction(item.action) }
+      return {
+        label: item.label,
+        enabled: item.enabled ?? true,
+        click: () => runTrayAction(item.action),
+      }
   }
 }
 
@@ -163,6 +254,12 @@ function runTrayAction(action: TrayAction): void {
       return
     case 'quit':
       app.quit()
+      return
+    case 'sync-now':
+      void runBackgroundSync()
+      return
+    case 'toggle-daily-sync':
+      void toggleDailySync()
       return
     case 'toggle-login':
       app.setLoginItemSettings({
