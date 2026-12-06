@@ -15,7 +15,7 @@ import {
 import { Motion, MotionConfig } from '@rootnative/inertia'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { NO_TOKEN, getJson, postJson } from './api/client'
+import { getJson, noToken, postJson } from './api/client'
 import type {
   BuildList,
   Device,
@@ -147,7 +147,7 @@ export function App() {
                 <>
                   <TitleBar host={host} title={TITLE} />
                   <Container width="large" p="lg">
-                    <Notice tone="error">{NO_TOKEN}</Notice>
+                    <Notice tone="error">{noToken(host)}</Notice>
                   </Container>
                 </>
               ) : (
@@ -164,10 +164,10 @@ export function App() {
 function Dashboard({ token, host }: { token: string; host: Host }) {
   const { colors, shape } = useTheme()
   const snackbar = useSnackbar()
-  const builds = useApi<BuildList>('/api/builds', token)
-  const devices = useApi<DeviceReport>('/api/devices', token)
+  const builds = useApi<BuildList>('/api/builds', token, host)
+  const devices = useApi<DeviceReport>('/api/devices', token, host)
   // One eas-cli call on load, the one network call the page makes by itself.
-  const eas = useApi<WhoamiReport>('/api/whoami', token)
+  const eas = useApi<WhoamiReport>('/api/whoami', token, host)
   const reloadDevices = devices.reload
   const [installing, setInstalling] = useState<string>()
   // The message stays while the dialog runs its exit animation.
@@ -266,7 +266,7 @@ function Dashboard({ token, host }: { token: string; host: Host }) {
     syncingRef.current = true
     setSyncing(true)
     showSyncing()
-    const result = await postJson<SyncReport>('/api/sync', token, {})
+    const result = await postJson<SyncReport>('/api/sync', token, host, {})
     syncingRef.current = false
     setSyncing(false)
     void builds.reload()
@@ -304,13 +304,13 @@ function Dashboard({ token, host }: { token: string; host: Host }) {
   // load makes one eas-cli call already.
   const runChecks = async () => {
     setChecks((current) => ({ ...current, running: true }))
-    const result = await getJson<DoctorReport>('/api/doctor', token)
+    const result = await getJson<DoctorReport>('/api/doctor', token, host)
     setChecks({ running: false, result, checkedAt: new Date() })
   }
 
   const install = async (row: BuildRow, device: Device) => {
     setInstalling(row.id)
-    const result = await postJson<InstalledBuild>('/api/install', token, {
+    const result = await postJson<InstalledBuild>('/api/install', token, host, {
       id: row.id,
       device: device.id,
     })

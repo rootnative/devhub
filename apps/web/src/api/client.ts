@@ -1,14 +1,28 @@
+import type { Host } from '../logic/host'
+
 export type ApiResult<T> =
   { kind: 'ok'; value: T } | { kind: 'error'; message: string }
 
-export const NO_TOKEN =
-  'This page has no token. Open the URL that devhub ui printed in the terminal.'
+// The desktop app starts devhub ui itself, so its user has no URL to open.
+const QUIT_AND_OPEN = 'Quit DevHub, and then open it again.'
 
-export const TOKEN_REFUSED =
-  'DevHub did not accept the token of this page. Each run of devhub ui makes a new token. Open the URL that devhub ui printed in the terminal.'
+export function noToken(host: Host): string {
+  return host === 'desktop'
+    ? `This page has no token. ${QUIT_AND_OPEN}`
+    : 'This page has no token. Open the URL that devhub ui printed in the terminal.'
+}
 
-export const NO_ANSWER =
-  'DevHub does not answer. Run devhub ui again, and open the URL that it prints.'
+export function tokenRefused(host: Host): string {
+  return host === 'desktop'
+    ? `DevHub did not accept the token of this page. ${QUIT_AND_OPEN}`
+    : 'DevHub did not accept the token of this page. Each run of devhub ui makes a new token. Open the URL that devhub ui printed in the terminal.'
+}
+
+export function noAnswer(host: Host): string {
+  return host === 'desktop'
+    ? `DevHub does not answer. ${QUIT_AND_OPEN}`
+    : 'DevHub does not answer. Run devhub ui again, and open the URL that it prints.'
+}
 
 export type FetchInit = {
   method?: 'POST'
@@ -25,9 +39,15 @@ export type Fetcher = (
 export function getJson<T>(
   route: string,
   token: string,
+  host: Host,
   fetcher: Fetcher = fetch,
 ): Promise<ApiResult<T>> {
-  return call(route, { headers: { Authorization: `Bearer ${token}` } }, fetcher)
+  return call(
+    route,
+    { headers: { Authorization: `Bearer ${token}` } },
+    host,
+    fetcher,
+  )
 }
 
 /**
@@ -37,6 +57,7 @@ export function getJson<T>(
 export function postJson<T>(
   route: string,
   token: string,
+  host: Host,
   body: unknown,
   fetcher: Fetcher = fetch,
 ): Promise<ApiResult<T>> {
@@ -50,6 +71,7 @@ export function postJson<T>(
       },
       body: JSON.stringify(body),
     },
+    host,
     fetcher,
   )
 }
@@ -57,13 +79,14 @@ export function postJson<T>(
 async function call<T>(
   route: string,
   init: FetchInit,
+  host: Host,
   fetcher: Fetcher,
 ): Promise<ApiResult<T>> {
   let response
   try {
     response = await fetcher(route, init)
   } catch {
-    return { kind: 'error', message: NO_ANSWER }
+    return { kind: 'error', message: noAnswer(host) }
   }
   let body: unknown
   try {
@@ -74,13 +97,17 @@ async function call<T>(
   if (response.ok) {
     return { kind: 'ok', value: body as T }
   }
-  return { kind: 'error', message: errorMessage(response.status, body) }
+  return { kind: 'error', message: errorMessage(response.status, body, host) }
 }
 
 /** The message of a failed call: the text of the CLI when the body has one. */
-export function errorMessage(status: number, body: unknown): string {
+export function errorMessage(
+  status: number,
+  body: unknown,
+  host: Host,
+): string {
   if (status === 401) {
-    return TOKEN_REFUSED
+    return tokenRefused(host)
   }
   if (
     typeof body === 'object' &&

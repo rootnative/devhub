@@ -1,6 +1,7 @@
 import { access, constants, stat } from 'node:fs/promises'
 import path from 'node:path'
 import {
+  AFTER_PROFILE_CHANGE,
   outputTail,
   type Command,
   type CommandRunner,
@@ -132,7 +133,7 @@ async function checkStore(deps: DoctorDeps): Promise<DoctorCheck> {
   })
   const noWrite = (folder: string) =>
     fail(
-      `DevHub cannot write to ${folder}. Give your user write access to the folder, or set DEVHUB_HOME to a folder that you can write to.`,
+      `DevHub cannot write to ${folder}. Give your user write access to the folder, or set DEVHUB_HOME to a folder that you can write to. ${AFTER_PROFILE_CHANGE}`,
     )
 
   let isFolder: boolean
@@ -155,7 +156,7 @@ async function checkStore(deps: DoctorDeps): Promise<DoctorCheck> {
   }
   if (!isFolder) {
     return fail(
-      `${home} is a file, not a folder. Move the file, or set DEVHUB_HOME to a different folder.`,
+      `${home} is a file, not a folder. Move the file, or set DEVHUB_HOME to a different folder. ${AFTER_PROFILE_CHANGE}`,
     )
   }
   if (!(await isWritable(home))) {

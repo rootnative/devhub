@@ -234,7 +234,7 @@ describe('doctor', () => {
 
     expect(check(report, 'store')).toMatchObject({
       status: 'fail',
-      fix: `${home} is a file, not a folder. Move the file, or set DEVHUB_HOME to a different folder.`,
+      fix: `${home} is a file, not a folder. Move the file, or set DEVHUB_HOME to a different folder. After a change to a shell profile, open a new terminal, or quit the DevHub app and open it again.`,
     })
     expect(doctorPassed(report)).toBe(false)
   })
@@ -295,9 +295,7 @@ describe('doctor', () => {
     expect(check(report, 'android')).toMatchObject({
       status: 'warn',
       detail: 'adb not found',
-      fix: expect.stringMatching(
-        /^DevHub cannot find adb\..*Android installs need adb\.$/,
-      ),
+      fix: 'DevHub cannot find adb. Install the Android SDK Platform-Tools with Android Studio, or set ANDROID_HOME to the folder of the Android SDK. After a change to a shell profile, open a new terminal, or quit the DevHub app and open it again. Then try again. Android installs need adb.',
     })
   })
 

@@ -26,6 +26,10 @@ and fixes and additions bump the last digit (`0.0.2`).
   for example when DevHub can't find adb or xcrun, say "try again". When
   DevHub runs on a Node that is too old, the Node check says "start DevHub
   again", because a new check runs on the same Node.
+- A message that tells you to set `PATH`, `ANDROID_HOME`, or `DEVHUB_HOME`
+  also says what to do after a change to a shell profile: open a new
+  terminal, or quit the DevHub app and open it again. A terminal and the
+  app read the profile only when they start.
 - `installProblem` in `devhub list --json` and `devhub match --json` names
   no build ID. It starts with "This build", because the record has `id`,
   and the page shows it under the row of the build. `devhub install` still

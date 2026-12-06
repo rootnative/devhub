@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import {
+  AFTER_PROFILE_CHANGE,
   outputTail,
   type Command,
   type CommandRunner,
@@ -13,8 +14,7 @@ export type AdbOptions = {
   homedir: string
 }
 
-export const ADB_MISSING =
-  'DevHub cannot find adb. Install the Android SDK Platform-Tools with Android Studio, or set ANDROID_HOME to the folder of the Android SDK. Then try again.'
+export const ADB_MISSING = `DevHub cannot find adb. Install the Android SDK Platform-Tools with Android Studio, or set ANDROID_HOME to the folder of the Android SDK. ${AFTER_PROFILE_CHANGE} Then try again.`
 
 /**
  * Returns the first `platform-tools/adb` that exists in `ANDROID_HOME`,

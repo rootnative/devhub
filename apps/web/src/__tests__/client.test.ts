@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  NO_ANSWER,
-  TOKEN_REFUSED,
   getJson,
+  noAnswer,
+  noToken,
   postJson,
+  tokenRefused,
   type Fetcher,
 } from '../api/client'
 
@@ -20,6 +21,32 @@ function answer(status: number, body: unknown): Fetcher {
   })
 }
 
+describe('the messages without an answer', () => {
+  it('tell the user of the browser to open the printed URL', () => {
+    expect(noToken('browser')).toBe(
+      'This page has no token. Open the URL that devhub ui printed in the terminal.',
+    )
+    expect(tokenRefused('browser')).toBe(
+      'DevHub did not accept the token of this page. Each run of devhub ui makes a new token. Open the URL that devhub ui printed in the terminal.',
+    )
+    expect(noAnswer('browser')).toBe(
+      'DevHub does not answer. Run devhub ui again, and open the URL that it prints.',
+    )
+  })
+
+  it('tell the user of the desktop app to open the app again', () => {
+    expect(noToken('desktop')).toBe(
+      'This page has no token. Quit DevHub, and then open it again.',
+    )
+    expect(tokenRefused('desktop')).toBe(
+      'DevHub did not accept the token of this page. Quit DevHub, and then open it again.',
+    )
+    expect(noAnswer('desktop')).toBe(
+      'DevHub does not answer. Quit DevHub, and then open it again.',
+    )
+  })
+})
+
 describe('getJson', () => {
   it('sends the token, and returns the JSON', async () => {
     const calls: unknown[] = []
@@ -28,7 +55,7 @@ describe('getJson', () => {
       return answer(200, { builds: [] })(input, init)
     }
 
-    expect(await getJson('/api/builds', 'abc', fetcher)).toEqual({
+    expect(await getJson('/api/builds', 'abc', 'browser', fetcher)).toEqual({
       kind: 'ok',
       value: { builds: [] },
     })
@@ -37,38 +64,45 @@ describe('getJson', () => {
     ])
   })
 
-  it('tells the user to open the printed URL for a 401', async () => {
-    expect(
-      await getJson('/api/builds', 'old', answer(401, { error: 'x' })),
-    ).toEqual({ kind: 'error', message: TOKEN_REFUSED })
-  })
+  it.each(['browser', 'desktop'] as const)(
+    'gives the token message of the %s for a 401',
+    async (host) => {
+      expect(
+        await getJson('/api/builds', 'old', host, answer(401, { error: 'x' })),
+      ).toEqual({ kind: 'error', message: tokenRefused(host) })
+    },
+  )
 
   it('shows the message of the CLI for a failure', async () => {
     expect(
       await getJson(
         '/api/builds',
         'abc',
+        'browser',
         answer(422, { error: 'DevHub cannot read projects.json.' }),
       ),
     ).toEqual({ kind: 'error', message: 'DevHub cannot read projects.json.' })
   })
 
   it('gives the status when the body has no message', async () => {
-    expect(await getJson('/api/builds', 'abc', answer(502, undefined))).toEqual(
-      { kind: 'error', message: 'DevHub answered with HTTP 502.' },
-    )
+    expect(
+      await getJson('/api/builds', 'abc', 'browser', answer(502, undefined)),
+    ).toEqual({ kind: 'error', message: 'DevHub answered with HTTP 502.' })
   })
 
-  it('says that DevHub does not answer when the request fails', async () => {
-    const down: Fetcher = async () => {
-      throw new TypeError('Failed to fetch')
-    }
+  it.each(['browser', 'desktop'] as const)(
+    'gives the no-answer message of the %s when the request fails',
+    async (host) => {
+      const down: Fetcher = async () => {
+        throw new TypeError('Failed to fetch')
+      }
 
-    expect(await getJson('/api/builds', 'abc', down)).toEqual({
-      kind: 'error',
-      message: NO_ANSWER,
-    })
-  })
+      expect(await getJson('/api/builds', 'abc', host, down)).toEqual({
+        kind: 'error',
+        message: noAnswer(host),
+      })
+    },
+  )
 })
 
 describe('postJson', () => {
@@ -80,7 +114,13 @@ describe('postJson', () => {
     }
 
     expect(
-      await postJson('/api/install', 'abc', { id: 'a', device: 'd' }, fetcher),
+      await postJson(
+        '/api/install',
+        'abc',
+        'browser',
+        { id: 'a', device: 'd' },
+        fetcher,
+      ),
     ).toEqual({ kind: 'ok', value: { id: 'a' } })
     expect(calls).toEqual([
       [
@@ -105,6 +145,7 @@ describe('postJson', () => {
       await postJson(
         '/api/install',
         'abc',
+        'browser',
         { id: 'a', device: 'd' },
         answer(422, { error: message }),
       ),

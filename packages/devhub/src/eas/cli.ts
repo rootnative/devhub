@@ -1,4 +1,5 @@
 import {
+  AFTER_PROFILE_CHANGE,
   formatCommand,
   outputTail,
   type Command,
@@ -177,7 +178,7 @@ async function runEas(run: CommandRunner, command: Command, cwd: string) {
   } catch (error) {
     if (isNotFound(error)) {
       throw new EasCliError(
-        `DevHub cannot start "${command[0]}". Put "eas" or "npx" on PATH. npx is in the folder of node. Then start the sync again.`,
+        `DevHub cannot start "${command[0]}". Put "eas" or "npx" on PATH. npx is in the folder of node. ${AFTER_PROFILE_CHANGE} Then start the sync again.`,
       )
     }
     throw error

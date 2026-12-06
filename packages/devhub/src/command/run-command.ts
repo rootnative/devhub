@@ -51,6 +51,14 @@ export const runCommand: CommandRunner = (command, options) =>
   })
 
 /**
+ * For a fix that changes `PATH` or a variable such as `ANDROID_HOME`. A
+ * terminal reads the shell profile when it opens, and the desktop app reads
+ * it once at its start, so a change reaches neither before a new start.
+ */
+export const AFTER_PROFILE_CHANGE =
+  'After a change to a shell profile, open a new terminal, or quit the DevHub app and open it again.'
+
+/**
  * The environment of a child, without the `npm_config_*` variables. A
  * package manager sets them for a script that it runs, and `pnpm` sets
  * values that npm does not know. npx then writes a warning for each one to
