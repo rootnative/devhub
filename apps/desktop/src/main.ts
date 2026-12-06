@@ -12,9 +12,22 @@ import {
 import { desktopPageUrl } from './announcement'
 import { THEME_COOKIE, frameOptions, themeSource } from './chrome'
 import { devhubBin, startUiChild, type UiChild } from './child'
+import {
+  LOGIN_ITEMS_URL,
+  loginItemOptions,
+  loginItemSupported,
+  loginState,
+  openedAtLogin,
+} from './login'
 import { decideNavigation } from './navigation'
 import { childEnv } from './shell-env'
-import { trayIconPath, trayMenu, type TrayAction, type TrayItem } from './tray'
+import {
+  trayIconPath,
+  trayMenu,
+  type TrayAction,
+  type TrayItem,
+  type TrayState,
+} from './tray'
 
 app.enableSandbox()
 
@@ -63,6 +76,15 @@ app.on('before-quit', (event) => {
 })
 
 async function start(): Promise<void> {
+  // A start at login opens the app in the tray, with no window.
+  const visible = !openedAtLogin(
+    process.platform,
+    process.argv,
+    app.getLoginItemSettings().wasOpenedAtLogin,
+  )
+  if (!visible) {
+    app.dock?.hide()
+  }
   const [env] = await Promise.all([
     childEnv(process.platform, process.env, (line) =>
       process.stderr.write(`${line}\n`),
@@ -85,14 +107,14 @@ async function start(): Promise<void> {
       )
     }
   })
-  openWindow(desktopPageUrl(url))
+  openWindow(desktopPageUrl(url), visible)
   createTray()
 }
 
 function createTray(): void {
   tray = new Tray(trayIconPath(app.getAppPath(), process.platform))
   tray.setToolTip('DevHub by Root Native')
-  tray.setContextMenu(Menu.buildFromTemplate(trayMenu().map(menuItem)))
+  updateTrayMenu()
   // macOS opens the menu on a click. Windows and Linux open it on a right
   // click, so there a click shows the window.
   if (process.platform !== 'darwin') {
@@ -100,11 +122,38 @@ function createTray(): void {
   }
 }
 
-function menuItem(item: TrayItem): MenuItemConstructorOptions {
-  if (item.kind === 'separator') {
-    return { type: 'separator' }
+/**
+ * The menu reads the login item from the OS each time it changes, so the
+ * menu shows what the OS does, not a copy.
+ */
+function updateTrayMenu(): void {
+  tray?.setContextMenu(
+    Menu.buildFromTemplate(trayMenu(trayState()).map(menuItem)),
+  )
+}
+
+function trayState(): TrayState {
+  if (!loginItemSupported(process.platform)) {
+    return {}
   }
-  return { label: item.label, click: () => runTrayAction(item.action) }
+  const settings = app.getLoginItemSettings(loginItemOptions(process.platform))
+  return { login: loginState(settings) }
+}
+
+function menuItem(item: TrayItem): MenuItemConstructorOptions {
+  switch (item.kind) {
+    case 'separator':
+      return { type: 'separator' }
+    case 'check':
+      return {
+        type: 'checkbox',
+        label: item.label,
+        checked: item.checked,
+        click: () => runTrayAction(item.action),
+      }
+    case 'action':
+      return { label: item.label, click: () => runTrayAction(item.action) }
+  }
 }
 
 function runTrayAction(action: TrayAction): void {
@@ -114,6 +163,16 @@ function runTrayAction(action: TrayAction): void {
       return
     case 'quit':
       app.quit()
+      return
+    case 'toggle-login':
+      app.setLoginItemSettings({
+        openAtLogin: !trayState().login?.checked,
+        ...loginItemOptions(process.platform),
+      })
+      updateTrayMenu()
+      return
+    case 'approve-login':
+      void shell.openExternal(LOGIN_ITEMS_URL)
       return
   }
 }
@@ -156,7 +215,7 @@ async function followThemeChoice(): Promise<void> {
   })
 }
 
-function openWindow(url: string): void {
+function openWindow(url: string, visible: boolean): void {
   const window = new BrowserWindow({
     width: 1120,
     height: 760,
@@ -192,7 +251,9 @@ function openWindow(url: string): void {
       hideWindow()
     }
   })
-  window.once('ready-to-show', () => window.show())
+  if (visible) {
+    window.once('ready-to-show', () => window.show())
+  }
   window.webContents.on('will-navigate', (event, target) => {
     const decision = decideNavigation(url, target)
     if (decision === 'allow') {
