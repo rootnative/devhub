@@ -42,7 +42,7 @@ export function adbInstallFailure(
     return undefined
   }
   if (notStarted) {
-    return '"adb install" failed, because the device has not finished its start. Wait until the device shows its home screen, and then run the command again.'
+    return '"adb install" failed, because the device has not finished its start. Wait until the device shows its home screen, and then start the install again.'
   }
   const reason =
     code === undefined ? undefined : codeReason(code, target, output)
@@ -67,10 +67,10 @@ function codeReason(
     case 'INSTALL_FAILED_OLDER_SDK':
       return 'The Android version of the device is older than the minimum Android version of the build. Install it on a device or an emulator with a newer Android version.'
     case 'INSTALL_FAILED_INSUFFICIENT_STORAGE':
-      return 'The device does not have sufficient free space. Delete apps or files on the device, and then run the command again.'
+      return 'The device does not have sufficient free space. Delete apps or files on the device, and then start the install again.'
     case 'INSTALL_FAILED_USER_RESTRICTED':
     case 'INSTALL_FAILED_ABORTED':
-      return 'The device did not accept the install. Accept the install prompt on the device, or turn on "Install via USB" in the developer options. Then run the command again.'
+      return 'The device did not accept the install. Accept the install prompt on the device, or turn on "Install via USB" in the developer options. Then start the install again.'
     case 'INSTALL_FAILED_INVALID_APK':
       return damagedFileFix(target)
   }
@@ -90,7 +90,7 @@ function uninstallFix(target: AdbInstallTarget, output: string): string {
   return [
     'To install this build, uninstall the app first. The uninstall deletes the app data on the device:',
     `  ${command}`,
-    'Then run the command again.',
+    'Then start the install again.',
   ].join('\n')
 }
 

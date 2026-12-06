@@ -167,7 +167,7 @@ export function parseBuildList(stdout: string): EasBuild[] {
 
 function unreadableOutput(): EasCliError {
   return new EasCliError(
-    '"eas build:list" printed output that DevHub cannot read. Update eas-cli to the newest version, and then run the command again.',
+    '"eas build:list" printed output that DevHub cannot read. Update eas-cli to the newest version, and then start the sync again.',
   )
 }
 

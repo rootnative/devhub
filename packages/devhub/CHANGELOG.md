@@ -19,6 +19,13 @@ and fixes and additions bump the last digit (`0.0.2`).
 
 ### Changed
 
+- The messages that the `devhub ui` page also shows don't say "run the
+  command again", because the page has no command. A message of an
+  install says "start the install again", and a message of a sync says
+  "start the sync again". The messages that more than one command gives,
+  for example when DevHub can't find adb or xcrun, say "try again". When
+  DevHub runs on a Node that is too old, the Node check says "start DevHub
+  again", because a new check runs on the same Node.
 - `installProblem` in `devhub list --json` and `devhub match --json` names
   no build ID. It starts with "This build", because the record has `id`,
   and the page shows it under the row of the build. `devhub install` still

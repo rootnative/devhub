@@ -42,7 +42,7 @@ A device that is not ready gets a note on stderr with the fix:
 | State | Fix |
 | --- | --- |
 | `unauthorized` | Unlock the device, and accept the USB debugging prompt on it. |
-| `authorizing` | adb waits for the device to accept the connection. Wait, and run the command again. |
+| `authorizing` | adb waits for the device to accept the connection. Wait, and then try again. |
 | `offline` | The device does not answer adb. Connect the device again, or restart the emulator. |
 | `no permissions` | On Linux, add a udev rule for the device. See [Run apps on a hardware device](https://developer.android.com/studio/run/device). |
 | Another state, for example `recovery` | Start Android on the device. |

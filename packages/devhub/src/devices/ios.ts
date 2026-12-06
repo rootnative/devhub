@@ -7,7 +7,7 @@ import { isRecord } from '../store/files'
 import { DeviceError, runTool, type Device } from './device'
 
 export const XCRUN_MISSING =
-  'DevHub cannot find xcrun. Install Xcode from the App Store, and then run the command again.'
+  'DevHub cannot find xcrun. Install Xcode from the App Store, and then try again.'
 
 export const XCODE_FIX =
   'Install Xcode, and select it with "sudo xcode-select --switch /Applications/Xcode.app".'
@@ -98,6 +98,6 @@ export async function listIosSimulators(
 
 function unreadableList(): DeviceError {
   return new DeviceError(
-    '"xcrun simctl list" printed output that DevHub cannot read. Update Xcode, and then run the command again.',
+    '"xcrun simctl list" printed output that DevHub cannot read. Update Xcode, and then try again.',
   )
 }

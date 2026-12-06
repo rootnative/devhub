@@ -5,7 +5,7 @@ import { isErrnoException } from './files'
 export class StoreLockedError extends Error {
   constructor(readonly pid: number) {
     super(
-      `Another devhub sync runs now (process ${pid}). Wait for it to finish, and then run the command again.`,
+      `Another devhub sync runs now (process ${pid}). Wait for it to finish, and then start the sync again.`,
     )
     this.name = 'StoreLockedError'
   }
@@ -40,7 +40,7 @@ export async function acquireSyncLock(home: string): Promise<StoreLock> {
     await rm(file, { force: true })
   }
   throw new Error(
-    `DevHub cannot take the sync lock at ${file}. Delete the file if no devhub sync runs, and then run the command again.`,
+    `DevHub cannot take the sync lock at ${file}. Delete the file if no devhub sync runs, and then start the sync again.`,
   )
 }
 

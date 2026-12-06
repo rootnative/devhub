@@ -10,7 +10,7 @@ import { downloadAgainFix, type StoredBuild } from '../store/builds'
 import { isErrnoException, tempPath } from '../store/files'
 
 export const TAR_MISSING =
-  'DevHub cannot find tar, which it needs to unpack an iOS simulator build. Install tar, and then run the command again.'
+  'DevHub cannot find tar, which it needs to unpack an iOS simulator build. Install tar, and then start the install again.'
 
 export type UnpackOptions = {
   run: CommandRunner

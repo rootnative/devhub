@@ -9,11 +9,11 @@ const TARGETS: Record<DevicePlatform, { label: string; start: string }> = {
   android: {
     label: 'Android emulator or device',
     start:
-      'Start an emulator, or connect a device with USB debugging on. Then run the command again.',
+      'Start an emulator, or connect a device with USB debugging on. Then start the install again.',
   },
   ios: {
     label: 'iOS simulator',
-    start: 'Boot a simulator, and then run the command again.',
+    start: 'Boot a simulator, and then start the install again.',
   },
 }
 

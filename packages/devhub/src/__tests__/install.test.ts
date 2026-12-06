@@ -104,7 +104,7 @@ describe('adbInstallFailure', () => {
       [
         '"adb install" failed with INSTALL_FAILED_UPDATE_INCOMPATIBLE. The installed app has a different signing key. To install this build, uninstall the app first. The uninstall deletes the app data on the device:',
         '  adb -s R58M12ABCDE uninstall com.example.app',
-        'Then run the command again.',
+        'Then start the install again.',
       ].join('\n'),
     )
   })
@@ -202,7 +202,7 @@ describe('adbInstallFailure', () => {
     'Error: Could not access the Package Manager.  Is the system running?',
   ])('reports a device that has not finished its start: %s', (stderr) => {
     expect(failure(stderr)).toBe(
-      '"adb install" failed, because the device has not finished its start. Wait until the device shows its home screen, and then run the command again.',
+      '"adb install" failed, because the device has not finished its start. Wait until the device shows its home screen, and then start the install again.',
     )
   })
 

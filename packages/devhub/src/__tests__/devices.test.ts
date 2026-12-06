@@ -203,7 +203,7 @@ describe('adbDevice', () => {
 
   it.each([
     ['unauthorized', 'accept the USB debugging prompt'],
-    ['authorizing', 'Wait, and run the command again'],
+    ['authorizing', 'Wait, and then try again'],
     ['offline', 'Connect the device again, or restart the emulator'],
     ['no permissions', 'add a udev rule'],
     ['recovery', 'is in the "recovery" mode'],
@@ -518,11 +518,11 @@ describe('selectDevice', () => {
   it.each([
     [
       'android',
-      'No Android emulator or device runs now. Start an emulator, or connect a device with USB debugging on. Then run the command again.',
+      'No Android emulator or device runs now. Start an emulator, or connect a device with USB debugging on. Then start the install again.',
     ],
     [
       'ios',
-      'No iOS simulator runs now. Boot a simulator, and then run the command again.',
+      'No iOS simulator runs now. Boot a simulator, and then start the install again.',
     ],
   ] as const)(
     'says how to start a %s device when none runs',
@@ -593,7 +593,7 @@ describe('selectDevice', () => {
         kind: 'error',
         usage: false,
         message:
-          'No Android emulator or device runs now. Start an emulator, or connect a device with USB debugging on. Then run the command again.',
+          'No Android emulator or device runs now. Start an emulator, or connect a device with USB debugging on. Then start the install again.',
       })
     })
 

@@ -991,7 +991,7 @@ describe('devhub install', () => {
         await run(['install', ID_B], testContext({ io, home, run: tools.run })),
       ).toBe(EXIT_CODE.failure)
       expect(err).toEqual([
-        'No iOS simulator runs now. Boot a simulator, and then run the command again.',
+        'No iOS simulator runs now. Boot a simulator, and then start the install again.',
       ])
       expect(programs(tools)).toEqual(['xcrun'])
     })
@@ -1064,7 +1064,7 @@ describe('devhub install', () => {
       await run(['install', ID_A], testContext({ io, home, run: tools.run })),
     ).toBe(EXIT_CODE.failure)
     expect(err).toEqual([
-      'No Android emulator or device runs now. Start an emulator, or connect a device with USB debugging on. Then run the command again.',
+      'No Android emulator or device runs now. Start an emulator, or connect a device with USB debugging on. Then start the install again.',
     ])
   })
 

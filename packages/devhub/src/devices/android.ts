@@ -14,7 +14,7 @@ export type AdbOptions = {
 }
 
 export const ADB_MISSING =
-  'DevHub cannot find adb. Install the Android SDK Platform-Tools with Android Studio, or set ANDROID_HOME to the folder of the Android SDK. Then run the command again.'
+  'DevHub cannot find adb. Install the Android SDK Platform-Tools with Android Studio, or set ANDROID_HOME to the folder of the Android SDK. Then try again.'
 
 /**
  * Returns the first `platform-tools/adb` that exists in `ANDROID_HOME`,
@@ -238,7 +238,7 @@ function adbStateProblem(state: string): string | undefined {
     case 'unauthorized':
       return 'Unlock the device, and accept the USB debugging prompt on it.'
     case 'authorizing':
-      return 'adb waits for the device to accept the connection. Wait, and run the command again.'
+      return 'adb waits for the device to accept the connection. Wait, and then try again.'
     case 'offline':
       return 'The device does not answer adb. Connect the device again, or restart the emulator.'
     case 'no permissions':

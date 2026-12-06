@@ -146,7 +146,7 @@ describe('doctor', () => {
     expect(check(report, 'node')).toMatchObject({
       status: 'fail',
       detail: 'Node 20.18.1',
-      fix: `DevHub needs Node ${NODE_MINIMUM} or later. Install a newer Node, and then run devhub doctor again.`,
+      fix: `DevHub needs Node ${NODE_MINIMUM} or later. Install a newer Node, and then start DevHub again.`,
     })
     expect(doctorPassed(report)).toBe(false)
   })

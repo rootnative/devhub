@@ -116,7 +116,7 @@ function checkNode({ nodeVersion, electronVersion }: DoctorDeps): DoctorCheck {
     label: 'Node',
     status: 'fail',
     detail,
-    fix: `DevHub needs Node ${NODE_MINIMUM} or later. Install a newer Node, and then run devhub doctor again.`,
+    fix: `DevHub needs Node ${NODE_MINIMUM} or later. Install a newer Node, and then start DevHub again.`,
   }
 }
 
