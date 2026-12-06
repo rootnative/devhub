@@ -80,6 +80,48 @@ describe('syncProjects', () => {
     expect(download.urls).toHaveLength(2)
   })
 
+  it('names the project, the count, and the build in each progress line', async () => {
+    const { home, project } = await setup()
+    const eas = fakeEas({
+      development: [
+        easBuild({ id: 'aaaa1111-0000-4000-8000-000000000001' }),
+        easBuild({
+          id: 'bbbb2222-0000-4000-8000-000000000002',
+          platform: 'IOS',
+          isForIosSimulator: true,
+        }),
+        easBuild({ id: uuid(3), expirationDate: '2026-09-01T00:00:00.000Z' }),
+      ],
+    })
+    const lines: string[] = []
+
+    await syncProjects(options([project]), {
+      ...deps(home, eas),
+      progress: (text) => lines.push(text),
+    })
+
+    expect(lines).toEqual([
+      'app: reading the EAS builds of the profile "development".',
+      'app: downloading build 1 of 2, Android aaaa1111.',
+      'app: downloading build 2 of 2, iOS simulator bbbb2222.',
+    ])
+  })
+
+  it('gives no download line in a dry run', async () => {
+    const { home, project } = await setup()
+    const eas = fakeEas({ development: [easBuild({ id: uuid(1) })] })
+    const lines: string[] = []
+
+    await syncProjects(options([project], { dryRun: true }), {
+      ...deps(home, eas),
+      progress: (text) => lines.push(text),
+    })
+
+    expect(lines).toEqual([
+      'app: reading the EAS builds of the profile "development".',
+    ])
+  })
+
   it('writes a record with the EAS record unchanged', async () => {
     const { home, project } = await setup()
     const build = easBuild({ id: uuid(1), futureField: [1, 2] })

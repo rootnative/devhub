@@ -33,7 +33,9 @@ devhub sync
   1 downloaded (214.8 MB), 1 already stored, 1 build expired before sync.
 ```
 
-The progress lines, for example `Downloading the build …`, go to stderr.
+The progress lines go to stderr. Each line starts with the name of the
+project folder, for example
+`my-app: downloading build 1 of 2, Android b8d0f2a4.`
 
 ## Which builds DevHub keeps
 

@@ -1,6 +1,7 @@
 import { rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import type { CommandRunner } from '../command/run-command'
+import type { EasBuild } from '../eas/build'
 import {
   checkEasLogin,
   listFinishedBuilds,
@@ -130,6 +131,7 @@ async function syncProject(
     )
     return result
   }
+  const name = path.basename(project)
   try {
     const found = devClientProfiles(await readEasJson(project))
     result.warnings.push(...found.warnings)
@@ -144,7 +146,9 @@ async function syncProject(
     }
     const profileBuilds: ProfileBuilds[] = []
     for (const profile of result.profiles) {
-      deps.progress(`Reading the EAS builds of the profile "${profile.name}".`)
+      deps.progress(
+        `${name}: reading the EAS builds of the profile "${profile.name}".`,
+      )
       const builds = await listFinishedBuilds(
         deps.run,
         project,
@@ -158,7 +162,15 @@ async function syncProject(
       storedIds: await storedBuildIds(deps.home),
       now: deps.now(),
     })
+    const downloads = plan.filter((item) => item.action === 'download').length
+    let number = 0
     for (const item of plan) {
+      if (item.action === 'download' && !options.dryRun) {
+        number++
+        deps.progress(
+          `${name}: downloading build ${number} of ${downloads}, ${buildLabel(item.build)}.`,
+        )
+      }
       result.builds.push(await carryOut(item, options.dryRun, deps))
     }
   } catch (error) {
@@ -193,7 +205,6 @@ async function carryOut(
   if (dryRun) {
     return { ...outcome, status: 'would-download' }
   }
-  deps.progress(`Downloading the build ${build.id}.`)
   let folder: string | undefined
   try {
     folder = await prepareBuildFolder(deps.home, build.id)
@@ -216,6 +227,18 @@ async function carryOut(
     }
     return { ...outcome, error: errorMessage(error) }
   }
+}
+
+/** For example "Android 4f1c2a9e" or "iOS simulator 9b0d3e1f". */
+function buildLabel(build: EasBuild): string {
+  const short = build.id.slice(0, 8)
+  if (build.platform === 'ANDROID') {
+    return `Android ${short}`
+  }
+  if (build.platform === 'IOS') {
+    return `${build.isForIosSimulator ? 'iOS simulator' : 'iOS device'} ${short}`
+  }
+  return `${build.platform.toLowerCase()} ${short}`
 }
 
 async function isDirectory(folder: string): Promise<boolean> {

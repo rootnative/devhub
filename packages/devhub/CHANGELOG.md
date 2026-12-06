@@ -30,6 +30,10 @@ and fixes and additions bump the last digit (`0.0.2`).
   also says what to do after a change to a shell profile: open a new
   terminal, or quit the DevHub app and open it again. A terminal and the
   app read the profile only when they start.
+- Each progress line of `devhub sync` starts with the name of the project
+  folder, so `devhub sync --all` shows which project it syncs. A download
+  line gives the count, the platform, and the short build ID, for example
+  `my-app: downloading build 1 of 2, Android 4f1c2a9e.`
 - `installProblem` in `devhub list --json` and `devhub match --json` names
   no build ID. It starts with "This build", because the record has `id`,
   and the page shows it under the row of the build. `devhub install` still

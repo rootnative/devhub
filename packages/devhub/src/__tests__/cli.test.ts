@@ -359,7 +359,9 @@ describe('devhub sync', () => {
     expect(text).toContain('1 downloaded (')
     expect(text).toContain('1 build expired before sync.')
     expect(text).not.toContain('bbbb2222')
-    expect(err.join('\n')).toContain('Downloading the build')
+    expect(err.join('\n')).toMatch(
+      /: downloading build 1 of 1, Android aaaa1111\./,
+    )
   })
 
   it('prints the report as JSON with --json', async () => {
