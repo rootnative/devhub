@@ -191,8 +191,6 @@ place of a new build when the native code did not change.
    }
    ```
 
-   Expo SDK 53 reads the key under `expo.experiments`.
-
 The first `npx expo run:android` builds the app, and DevHub stores the APK.
 The next run with the same native code installs the stored APK, and Gradle
 does not run. iOS works the same for a simulator. Expo CLI does not use a
@@ -250,8 +248,7 @@ ios  9c1b7e4d2a6f0c3e8b5d1a7f4e2c9b6d3a8f1e5c
 The exit code is `1` when no stored build matches, so a script can make a
 new build only when it is necessary. The project folder is the nearest
 folder with a `package.json`, the same as for Expo CLI and eas-cli. In a
-monorepo, run the command in the app folder. The project needs Expo SDK 52
-or later, which ships `expo/fingerprint`.
+monorepo, run the command in the app folder. The project needs Expo SDK 58.
 
 When a build does not match, compare the hash with the fingerprint on the
 EAS build page. A different `@expo/fingerprint` version, a change to a

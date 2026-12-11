@@ -91,7 +91,7 @@ describe('resolveFingerprintModule', () => {
 
     expect(() => resolveFingerprintModule(project)).toThrow(
       new FingerprintError(
-        `DevHub cannot find expo/fingerprint in ${project}. Expo SDK 52 and later ship it. Install the dependencies of the project, or update Expo to SDK 52 or later, and then run the command again.`,
+        `DevHub cannot find expo/fingerprint in ${project}. Expo SDK 52 and later ship it. Install the dependencies of the project, or update Expo to SDK 58, and then run the command again.`,
       ),
     )
   })

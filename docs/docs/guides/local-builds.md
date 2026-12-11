@@ -29,8 +29,6 @@ build, and Gradle or Xcode does not run.
    }
    ```
 
-   Expo SDK 53 reads the key under `expo.experiments`.
-
 3. Run the app as usual:
 
    ```bash

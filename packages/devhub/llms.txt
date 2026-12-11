@@ -77,9 +77,9 @@ desktop app. They are the plan only.
   build (`.ipa`), and each iOS build on Windows or Linux. `installProblem`
   in `devhub list --json` gives the reason and the fix before you try.
 - `devhub match` runs in the project folder, or in a folder inside it. It
-  needs the dependencies of the project installed, and Expo SDK 52 or
-  later. It runs no `eas` command and no network call. A match is a
-  `ListedBuild`: give its `id` to `devhub install`.
+  needs the dependencies of the project installed, and Expo SDK 58. It
+  runs no `eas` command and no network call. A match is a `ListedBuild`:
+  give its `id` to `devhub install`.
 - `devhub ui` runs until Ctrl+C. To read data, use the commands with
   `--json`, not the page.
 - Only one sync runs at a time. A second sync stops with exit code `3` and
@@ -558,8 +558,7 @@ Set it up in a project:
 1. Install `@rootnative/devhub` as a dev dependency of the project. Expo CLI
    resolves the plugin from the project folder, not from a global install.
 2. Add `"buildCacheProvider": { "plugin": "@rootnative/devhub/cache-provider" }`
-   to `expo` in the app config. Expo SDK 53 reads it under
-   `expo.experiments`.
+   to `expo` in the app config.
 
 Rules:
 

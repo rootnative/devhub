@@ -176,7 +176,7 @@ flowchart LR
 | Tool | Necessary for |
 | --- | --- |
 | Node 20.19 or later | Each command |
-| Expo SDK 52 or later in the project | `devhub match` |
+| Expo SDK 58 in the project | `devhub match` |
 | eas-cli, with a login | `devhub sync` |
 | adb (Android SDK Platform-Tools) | Android emulators and devices |
 | Xcode | iOS simulators |
@@ -194,7 +194,7 @@ DevHub grows in small milestones. Each one gives you one useful result.
 | Keep | EAS dev client builds are never lost | On npm |
 | Install | Install a stored build on a running emulator, simulator, or Android phone | On npm |
 | Match | See the stored build that matches the current code | On npm. A manual check against a real EAS build is open. |
-| Local builds | `npx expo run:*` stores each build, and uses a stored build again | On npm. A CI check passed on Android with Expo SDK 57. The checks on SDK 58 and on iOS are open. |
+| Local builds | `npx expo run:*` stores each build, and uses a stored build again | On npm. A CI check passed on Android and iOS with Expo SDK 58. |
 | Local page | `devhub ui` opens a page with the list, the devices, an install button, and a sync button | On npm. A new design is on `main`. |
 | Doctor | `devhub doctor` checks the tools and the store, and gives the fix for each problem | On npm |
 | Desktop | The local page in a desktop app, with a daily sync in the background | In code, not released |

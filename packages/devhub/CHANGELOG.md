@@ -100,6 +100,9 @@ and fixes and additions bump the last digit (`0.0.2`).
   dates as a short date in the format of the system. In the table, the
   full date and time show when you put the pointer on a date. The CLI
   keeps ISO dates.
+- DevHub supports Expo SDK 58, not SDK 52 or later as the docs said
+  before. When `devhub match` can't find `expo/fingerprint`, its message
+  says to update Expo to SDK 58.
 
 ## [0.0.0-alpha.1] - 2026-10-20
 

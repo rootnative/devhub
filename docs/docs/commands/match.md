@@ -56,7 +56,7 @@ because a different copy can calculate a different hash.
   project folder is the nearest folder with a `package.json`, the same as
   for Expo CLI and eas-cli. In a monorepo, run it in the app folder.
 - Install the dependencies of the project first.
-- The project needs Expo SDK 52 or later, which ships `expo/fingerprint`.
+- The project needs Expo SDK 58.
 
 When `@expo/fingerprint` finds no native inputs in the project, DevHub
 stops. Such a hash is the same for each project with no native inputs, so
