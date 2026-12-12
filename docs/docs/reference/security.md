@@ -39,7 +39,10 @@ token.
 
 DevHub runs each tool with a list of arguments, never with a shell string.
 A path, an app ID, or a build ID with a space or a quote cannot change the
-command.
+command. One exception: when the desktop app starts, it runs your login
+shell one time with a fixed command, which prints the environment, so the
+app gets the `PATH` of your shell profile. No path, ID, or other value goes
+into that command.
 
 Each tool has a time limit: 60 seconds for a question such as
 `adb devices`, 5 minutes for eas-cli, and 15 minutes for an install or an

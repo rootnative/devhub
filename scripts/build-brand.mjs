@@ -24,15 +24,13 @@
 //   Sliding  Fit, with the right piece moved up and to the right. It was
 //            kept as a variant, and the flat square won.
 //
-// The sibling marks are blue cubes (ui), indigo discs (inertia), a violet
-// arrow (impulse), and emerald diamonds (game-engine). The org landing site
-// shows them in one grid, so DevHub takes amber and flat straight-edged
-// pieces.
+// The marks of the other Root Native packages are blue, indigo, violet, and
+// emerald, so DevHub takes amber and flat straight-edged pieces.
 //
-// The renderer is the one of impulse/scripts/build-brand.mjs: a polygon
-// rasterizer with 4x4 samples for each pixel, and a PNG encoder. Do not use
-// QuickLook (qlmanage) to make a PNG: it puts each image on opaque white, and
-// it moves an image to the top-left corner when it does not scale it.
+// The renderer is a polygon rasterizer with 4x4 samples for each pixel, and
+// a PNG encoder. Do not use QuickLook (qlmanage) to make a PNG: it puts each
+// image on opaque white, and it moves an image to the top-left corner when it
+// does not scale it.
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'

@@ -193,11 +193,11 @@ DevHub grows in small milestones. Each one gives you one useful result.
 | --- | --- | --- |
 | Keep | EAS dev client builds are never lost | On npm |
 | Install | Install a stored build on a running emulator, simulator, or Android phone | On npm |
-| Match | See the stored build that matches the current code | On npm. A manual check against a real EAS build is open. |
-| Local builds | `npx expo run:*` stores each build, and uses a stored build again | On npm. A CI check passed on Android and iOS with Expo SDK 58. |
-| Local page | `devhub ui` opens a page with the list, the devices, an install button, and a sync button | On npm. A new design is on `main`. |
+| Match | See the stored build that matches the current code | On npm |
+| Local builds | `npx expo run:*` stores each build, and uses a stored build again | On npm |
+| Local page | `devhub ui` opens a page with the list, the devices, an install button, and a sync button | On npm |
 | Doctor | `devhub doctor` checks the tools and the store, and gives the fix for each problem | On npm |
-| Desktop | The local page in a desktop app, with a daily sync in the background | In code, not released |
+| Desktop | The local page in a desktop app, with a daily sync in the background | Not released |
 | Launch | Boot a device, install the build, and open the app with Metro or an EAS Update, in one action | Planned |
 | Profiles, prune, and import | Saved pairs of a device and a build, rules that delete old builds, and the import of an `.apk`, `.aab`, or `.app` file | Planned |
 

@@ -21,7 +21,7 @@ We reply in 7 days or less. We publish a fix and an advisory after we confirm th
 
 ## Scope
 
-DevHub runs on the developer's machine. It reads build files, runs `adb`, `emulator`, `xcrun`, `eas-cli`, and `bundletool`, and installs app binaries on simulators and emulators. These reports are in scope:
+DevHub runs on the developer's machine. It reads build files, runs `adb`, `xcrun`, `xcodebuild`, `eas-cli` (or `npx`), `tar`, and `git`, opens the browser, and installs app binaries on simulators and emulators. These reports are in scope:
 
 - A build file or a download that writes outside the DevHub store, for example through a path in an archive.
 - A value from a build file, a project config, or an EAS record that changes a command DevHub runs.
