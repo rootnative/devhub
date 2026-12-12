@@ -44,6 +44,12 @@ describe('trayMenu', () => {
     ])
   })
 
+  it('says Quit Now while the app waits for a sync or an install', () => {
+    expect(
+      trayMenu({ syncing: false, dailySync: false, stopping: true }).at(-1),
+    ).toEqual({ kind: 'action', label: 'Quit Now', action: 'quit' })
+  })
+
   it('has the login item where the OS has one', () => {
     expect(
       trayMenu({

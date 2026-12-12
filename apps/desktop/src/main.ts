@@ -36,6 +36,12 @@ import {
   writeSettings,
   type AppSettings,
 } from './settings'
+import {
+  QUIT_NOW_BUTTON,
+  WAIT_NOTICE_DELAY_MS,
+  quitStep,
+  waitDialog,
+} from './quit'
 import { childEnv } from './shell-env'
 import { readSyncOutcome } from './sync-outcome'
 import {
@@ -81,27 +87,71 @@ app.on('window-all-closed', () => {
 })
 
 // The child waits while a sync or an install runs, the same as after Ctrl+C
-// on `devhub ui`. The app quits when the child has exited.
+// on `devhub ui`. The app quits when the child has exited. A second quit
+// stops the child at once, the same as a second Ctrl+C.
 app.on('before-quit', (event) => {
   quitting = true
   // The next sync takes the stale lock, and downloads an incomplete build
   // again, so a background sync can stop at once.
   syncChild?.process.kill()
   dailySync?.stop()
-  if (child === undefined || child.exited()) {
+  const ui = child
+  const step = quitStep({
+    childRunning: ui !== undefined && !ui.exited(),
+    stopping,
+  })
+  if (step === 'quit' || ui === undefined) {
     return
   }
   event.preventDefault()
-  if (stopping) {
+  if (step === 'stop-now') {
+    stopNow(ui)
     return
   }
   stopping = true
+  updateTrayMenu()
   process.stderr.write('Stopping devhub ui.\n')
-  child.process.once('exit', () => app.quit())
-  if (!child.process.kill()) {
+  const notice = setTimeout(() => void askToQuitNow(ui), WAIT_NOTICE_DELAY_MS)
+  ui.process.once('exit', () => {
+    clearTimeout(notice)
+    app.quit()
+  })
+  if (!ui.process.kill()) {
+    clearTimeout(notice)
     app.quit()
   }
 })
+
+/**
+ * A signal that the child cannot catch. An incomplete download stays, and
+ * the next sync downloads it again.
+ */
+function stopNow(ui: UiChild): void {
+  const { pid } = ui.process
+  if (pid === undefined || ui.exited()) {
+    return
+  }
+  process.stderr.write('Stopping devhub ui now.\n')
+  try {
+    process.kill(pid, 'SIGKILL')
+  } catch {
+    // The child exited in the meantime.
+  }
+}
+
+async function askToQuitNow(ui: UiChild): Promise<void> {
+  if (ui.exited()) {
+    return
+  }
+  const options = waitDialog()
+  const { response } =
+    mainWindow?.isVisible() === true
+      ? await dialog.showMessageBox(mainWindow, options)
+      : await dialog.showMessageBox(options)
+  if (response === QUIT_NOW_BUTTON) {
+    stopNow(ui)
+  }
+}
 
 async function start(): Promise<void> {
   // A start at login opens the app in the tray, with no window.
@@ -241,6 +291,7 @@ function trayState(): TrayState {
   const state: TrayState = {
     syncing: syncChild !== undefined,
     dailySync: settings.dailySync,
+    stopping,
   }
   if (loginItemSupported(process.platform)) {
     state.login = loginState(

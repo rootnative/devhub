@@ -20,6 +20,8 @@ export type TrayState = {
   dailySync: boolean
   /** `undefined` where the OS has no login item for the app. */
   login?: LoginState
+  /** The app waits for a sync or an install before it quits. */
+  stopping?: boolean
 }
 
 /** The items of the tray menu, from top to bottom. */
@@ -59,7 +61,11 @@ export function trayMenu(state: TrayState): TrayItem[] {
   }
   items.push(
     { kind: 'separator' },
-    { kind: 'action', label: 'Quit DevHub', action: 'quit' },
+    {
+      kind: 'action',
+      label: state.stopping ? 'Quit Now' : 'Quit DevHub',
+      action: 'quit',
+    },
   )
   return items
 }
