@@ -8,6 +8,7 @@ describe('resolveHost', () => {
   })
 
   it('gives the browser for a new run that names no host', () => {
+    expect(resolveHost('#launch=abc', 'desktop')).toBe('browser')
     expect(resolveHost('#token=abc', 'desktop')).toBe('browser')
     expect(resolveHost('#token=abc&host=other', 'desktop')).toBe('browser')
   })

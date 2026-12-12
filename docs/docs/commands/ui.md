@@ -155,6 +155,13 @@ can use the network. Click Check again after a fix.
   browser does not send this part of the URL to a server, so the token is
   not in a log. Each API call must send the token, so a different page in
   your browser cannot use the API.
+- On Linux, another user of the computer can read the arguments of a
+  program, so `devhub ui` does not give the token to the browser that it
+  opens. The browser gets a link with a code after `#launch=`, and the page
+  gives the code to the server for the token. The code works one time,
+  and only in the first 60 seconds. When the page says that the link
+  opened DevHub already, and you did not open it before, stop `devhub ui`,
+  and start it again. The URL in the terminal still has the token.
 - Open the URL that `devhub ui` prints. A URL with `localhost` does not
   work, because the server accepts only the host `127.0.0.1`.
 - The page loads nothing from the network: no font, no script, and no

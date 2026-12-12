@@ -16,12 +16,23 @@ import {
   type ApiStreamLine,
 } from './api'
 import { contentType, pageFile } from './files'
-import { LOOPBACK, refusal, serverOrigin } from './guard'
+import { isRecord } from '../store/files'
+import {
+  LAUNCH_CODE_LIFETIME_MS,
+  LAUNCH_ROUTE,
+  LOOPBACK,
+  launchRefusal,
+  refusal,
+  serverOrigin,
+  type LaunchCode,
+} from './guard'
 
 export type UiServerOptions = {
   /** `0`: a free port that the OS selects. */
   port: number
   token: string
+  /** A code that the page can give one time for the token. */
+  launchCode?: string
   /** The folder of the built page. */
   files: string
   context: CliContext
@@ -30,6 +41,8 @@ export type UiServerOptions = {
 export type UiServer = {
   /** The URL of the page, with the token in the fragment. */
   url: string
+  /** With `launchCode`: the URL of the page, with the code in the fragment. */
+  launchUrl?: string
   port: number
   /** The number of API calls that run now. */
   busy: () => number
@@ -57,6 +70,14 @@ export async function startUiServer(
 ): Promise<UiServer> {
   let port = options.port
   let busy = 0
+  const launch: LaunchCode | undefined =
+    options.launchCode === undefined
+      ? undefined
+      : {
+          code: options.launchCode,
+          expiresAt: options.context.now().getTime() + LAUNCH_CODE_LIFETIME_MS,
+          used: false,
+        }
   const server = createServer((request, response) => {
     handle(request, response).catch((error: unknown) => {
       const message = unexpected(error)
@@ -77,7 +98,12 @@ export async function startUiServer(
     const { pathname } = new URL(request.url ?? '/', serverOrigin(port))
     const api = pathname === '/api' || pathname.startsWith('/api/')
     const refused = refusal(
-      { method, api, headers: request.headers },
+      {
+        method,
+        api,
+        launch: pathname === LAUNCH_ROUTE,
+        headers: request.headers,
+      },
       { port, token: options.token },
     )
     if (refused !== undefined) {
@@ -92,6 +118,11 @@ export async function startUiServer(
     if (!api) {
       request.resume()
       await sendPageFile(response, method, options.files, pathname)
+      return
+    }
+
+    if (pathname === LAUNCH_ROUTE) {
+      await giveToken(request, response, method)
       return
     }
 
@@ -144,8 +175,39 @@ export async function startUiServer(
   })
   port = (server.address() as AddressInfo).port
 
+  /** Gives the token for the launch code, one time. */
+  async function giveToken(
+    request: IncomingMessage,
+    response: ServerResponse,
+    method: string,
+  ): Promise<void> {
+    if (method !== 'POST') {
+      request.resume()
+      sendJson(response, apiError(405, `Use POST for ${LAUNCH_ROUTE}.`), {
+        Allow: 'POST',
+      })
+      return
+    }
+    const body = await readJsonBody(request)
+    if (body.error !== undefined) {
+      sendJson(response, body.error)
+      return
+    }
+    const code = isRecord(body.value) ? body.value.code : undefined
+    const refused = launchRefusal(launch, code, options.context.now().getTime())
+    if (refused !== undefined || launch === undefined) {
+      sendJson(response, apiError(403, refused ?? ''))
+      return
+    }
+    launch.used = true
+    sendJson(response, { status: 200, body: { token: options.token } })
+  }
+
   return {
     url: `${serverOrigin(port)}/#token=${options.token}`,
+    ...(launch === undefined
+      ? {}
+      : { launchUrl: `${serverOrigin(port)}/#launch=${launch.code}` }),
     port,
     busy: () => busy,
     close: () =>

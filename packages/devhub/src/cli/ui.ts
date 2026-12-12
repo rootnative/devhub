@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { errorMessage } from '../flow/result'
-import { openUrlCommand } from '../server/browser'
+import { argumentsArePublic, openUrlCommand } from '../server/browser'
 import { createToken, LOOPBACK } from '../server/guard'
 import { startUiServer, type UiServer } from '../server/server'
 import { isErrnoException } from '../store/files'
@@ -57,11 +57,17 @@ export async function uiCommand(
     )
   }
 
+  const open = values['no-open'] !== true
   let server: UiServer
   try {
     server = await startUiServer({
       port,
       token: createToken(),
+      // The arguments of xdg-open and of the browser hold the URL, so the
+      // browser gets a code that works one time, not the token.
+      ...(open && argumentsArePublic(context.platform)
+        ? { launchCode: createToken() }
+        : {}),
       files: context.uiFiles,
       context,
     })
@@ -82,8 +88,8 @@ export async function uiCommand(
     )
   }
   io.err('Press Ctrl+C to stop the server.')
-  if (!values['no-open']) {
-    openBrowser(server.url, context)
+  if (open) {
+    openBrowser(server.launchUrl ?? server.url, context)
   }
 
   await context.waitForStop()

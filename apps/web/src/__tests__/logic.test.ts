@@ -68,6 +68,18 @@ function list(builds: ListedBuild[], extra: Partial<BuildList> = {}) {
 }
 
 describe('resolveToken', () => {
+  it('takes a launch code from the fragment, and it wins over a stored token', () => {
+    expect(resolveToken('#launch=code-_1', 'old')).toEqual({
+      token: undefined,
+      launch: 'code-_1',
+      fromHash: true,
+    })
+    expect(resolveToken('#token=abc&launch=code', null)).toEqual({
+      token: 'abc',
+      fromHash: true,
+    })
+  })
+
   it('takes the token from the fragment, and it wins over a stored one', () => {
     expect(resolveToken('#token=abc-_1', 'old')).toEqual({
       token: 'abc-_1',

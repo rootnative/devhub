@@ -4,6 +4,7 @@ import {
   noAnswer,
   noToken,
   postJson,
+  postLaunch,
   postStream,
   readLines,
   tokenRefused,
@@ -47,6 +48,44 @@ describe('the messages without an answer', () => {
     expect(noAnswer('desktop')).toBe(
       'DevHub does not answer. Quit DevHub, and then open it again.',
     )
+  })
+})
+
+describe('postLaunch', () => {
+  it('sends the launch code with no token, and returns the token', async () => {
+    const calls: unknown[] = []
+    const fetcher: Fetcher = async (input, init) => {
+      calls.push([input, init])
+      return answer(200, { token: 'abc' })(input, init)
+    }
+
+    expect(await postLaunch('code', 'browser', fetcher)).toEqual({
+      kind: 'ok',
+      value: { token: 'abc' },
+    })
+    expect(calls).toEqual([
+      [
+        '/api/launch',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{"code":"code"}',
+        },
+      ],
+    ])
+  })
+
+  it('gives the message of a refusal', async () => {
+    expect(
+      await postLaunch(
+        'code',
+        'browser',
+        answer(403, { error: 'This link opened DevHub one time already.' }),
+      ),
+    ).toEqual({
+      kind: 'error',
+      message: 'This link opened DevHub one time already.',
+    })
   })
 })
 

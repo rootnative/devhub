@@ -15,3 +15,13 @@ export function openUrlCommand(
   }
   return ['xdg-open', url]
 }
+
+/**
+ * `true` where another user of the computer can read the arguments of a
+ * process, and so a URL in the arguments of `xdg-open` or of the browser:
+ * Linux and the other Unix systems. macOS and Windows show them only to the
+ * same user.
+ */
+export function argumentsArePublic(platform: NodeJS.Platform): boolean {
+  return platform !== 'darwin' && platform !== 'win32'
+}

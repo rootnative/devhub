@@ -82,6 +82,27 @@ export function postJson<T>(
   )
 }
 
+/**
+ * Gives the launch code of the URL one time, and gets the token. The call
+ * has no token, so the server accepts only the code.
+ */
+export function postLaunch(
+  code: string,
+  host: Host,
+  fetcher: Fetcher = fetch,
+): Promise<ApiResult<{ token: string }>> {
+  return call(
+    '/api/launch',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    },
+    host,
+    fetcher,
+  )
+}
+
 async function call<T>(
   route: string,
   init: FetchInit,

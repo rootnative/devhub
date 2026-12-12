@@ -51,7 +51,9 @@ message. So a tool that stops answering cannot hold the store lock.
 The page of [`devhub ui`](../commands/ui.md) listens on `127.0.0.1` only.
 Each run makes a new token, and each API call must send it. The server
 accepts only the host `127.0.0.1`, and only a `POST` from its own page. The
-page loads nothing from the network.
+page loads nothing from the network. On Linux, the browser that
+`devhub ui` opens gets a code that works one time, not the token, because
+another user can read the arguments of a program there.
 
 ## Report a vulnerability
 

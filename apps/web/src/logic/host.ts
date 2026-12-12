@@ -10,12 +10,15 @@ export const TITLE_BAR_HEIGHT = 48
 export type Host = 'browser' | 'desktop'
 
 /**
- * A fragment with a token is a new devhub ui run, so it decides the host,
- * also when it names none. A reload has no fragment, and the page uses the
+ * A fragment with a token or a launch code is a new devhub ui run, so it
+ * decides the host, also when it names none. A reload has no fragment, and the page uses the
  * host that it stored.
  */
 export function resolveHost(hash: string, stored: string | null): Host {
   const fragment = new URLSearchParams(hash.replace(/^#/, ''))
-  const value = fragment.has('token') ? fragment.get('host') : stored
+  const value =
+    fragment.has('token') || fragment.has('launch')
+      ? fragment.get('host')
+      : stored
   return value === 'desktop' ? 'desktop' : 'browser'
 }

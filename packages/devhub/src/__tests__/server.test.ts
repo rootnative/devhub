@@ -11,6 +11,7 @@ import { openUrlCommand } from '../server/browser'
 import { pageFile } from '../server/files'
 import { acquireSyncLock, StoreLockedError } from '../store/lock'
 import {
+  NOW,
   capture,
   easBuild,
   fakeDeviceTools,
@@ -216,11 +217,106 @@ describe('devhub ui', () => {
     })
   })
 
-  it('opens the URL in the browser', async () => {
-    const home = await tempDir()
-    const ui = await startUi({ home, uiFiles: home }, { argv: [] })
+  it.each(['darwin', 'win32'] as const)(
+    'on %s opens the URL with the token in the browser',
+    async (platform) => {
+      const home = await tempDir()
+      const ui = await startUi({ home, uiFiles: home, platform }, { argv: [] })
 
-    expect(ui.started).toEqual([openUrlCommand(ui.url, process.platform)])
+      expect(ui.started).toEqual([openUrlCommand(ui.url, platform)])
+    },
+  )
+
+  describe('on Linux, where another user can read the arguments of a process', () => {
+    const LAUNCH_RE = /^http:\/\/127\.0\.0\.1:\d+\/#launch=([A-Za-z0-9_-]{43})$/
+
+    async function startLinuxUi(now: () => Date = () => NOW) {
+      const home = await tempDir()
+      const ui = await startUi(
+        { home, uiFiles: home, platform: 'linux', now },
+        { argv: [] },
+      )
+      const [command] = ui.started
+      const launchUrl = command?.[1] ?? ''
+      const code = LAUNCH_RE.exec(launchUrl)?.[1] ?? ''
+      return { ui, command, launchUrl, code }
+    }
+
+    function launch(ui: RunningUi, code: unknown) {
+      return send(ui.port, {
+        method: 'POST',
+        path: '/api/launch',
+        headers: {
+          origin: `http://127.0.0.1:${ui.port}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ code }),
+      })
+    }
+
+    it('opens a URL with a launch code, not the token, and prints the URL with the token', async () => {
+      const { ui, command, launchUrl } = await startLinuxUi()
+
+      expect(command).toEqual(['xdg-open', launchUrl])
+      expect(launchUrl).toMatch(LAUNCH_RE)
+      expect(command?.join(' ')).not.toContain(ui.token)
+      expect(ui.out).toEqual([`DevHub by Root Native runs at ${ui.url}`])
+    })
+
+    it('gives the token for the launch code one time', async () => {
+      const { ui, code } = await startLinuxUi()
+
+      const first = await launch(ui, code)
+      expect(first.status).toBe(200)
+      expect(first.headers['cache-control']).toBe('no-store')
+      expect(json(first)).toEqual({ token: ui.token })
+
+      const second = await launch(ui, code)
+      expect(second.status).toBe(403)
+      expect((json(second) as { error: string }).error).toContain(
+        'This link opened DevHub one time already',
+      )
+    })
+
+    it('refuses the launch code after 60 seconds', async () => {
+      let now = NOW
+      const { ui, code } = await startLinuxUi(() => now)
+      now = new Date(NOW.getTime() + 60_001)
+
+      const reply = await launch(ui, code)
+
+      expect(reply.status).toBe(403)
+      expect((json(reply) as { error: string }).error).toContain(
+        'works only in the first 60 seconds',
+      )
+    })
+
+    it('refuses a wrong code, and a launch request that is not a POST from the page', async () => {
+      const { ui, code } = await startLinuxUi()
+
+      expect((await launch(ui, 'wrong')).status).toBe(403)
+      expect((await launch(ui, 42)).status).toBe(403)
+      expect(
+        (
+          await send(ui.port, {
+            method: 'POST',
+            path: '/api/launch',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ code }),
+          })
+        ).status,
+      ).toBe(403)
+      expect((await send(ui.port, { path: '/api/launch' })).status).toBe(405)
+      expect((await launch(ui, code)).status).toBe(200)
+    })
+
+    it('makes no launch code with --no-open', async () => {
+      const home = await tempDir()
+      const ui = await startUi({ home, uiFiles: home, platform: 'linux' })
+
+      expect(ui.started).toEqual([])
+      expect((await launch(ui, 'anything')).status).toBe(403)
+    })
   })
 
   it('only warns when the browser does not open', async () => {
@@ -668,7 +764,7 @@ describe('devhub ui API', () => {
     const ui = await startUi({ home, uiFiles: home })
 
     const missing = await send(ui.port, {
-      path: '/api/launch',
+      path: '/api/start',
       headers: ui.auth(),
     })
     const wrong = await send(ui.port, {
@@ -677,7 +773,7 @@ describe('devhub ui API', () => {
     })
 
     expect(missing.status).toBe(404)
-    expect(json(missing)).toEqual({ error: 'DevHub has no API /api/launch.' })
+    expect(json(missing)).toEqual({ error: 'DevHub has no API /api/start.' })
     expect(wrong.status).toBe(405)
     expect(wrong.headers.allow).toBe('POST')
     expect(json(wrong)).toEqual({ error: 'Use POST for /api/install.' })

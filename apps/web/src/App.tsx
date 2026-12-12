@@ -15,7 +15,14 @@ import {
 import { Motion, MotionConfig } from '@rootnative/inertia'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { getJson, noToken, postJson, postStream } from './api/client'
+import {
+  getJson,
+  noToken,
+  postJson,
+  postLaunch,
+  postStream,
+  type ApiResult,
+} from './api/client'
 import type {
   BuildList,
   Device,
@@ -129,7 +136,28 @@ function readThemeMode(): ThemeMode | undefined {
 }
 
 export function App() {
-  const [{ token, host }] = useState(takeSession)
+  const [session, setSession] = useState(takeSession)
+  const { token, host, launch } = session
+  useEffect(() => {
+    if (launch === undefined) {
+      return
+    }
+    let active = true
+    void exchangeLaunch(launch, host).then((result) => {
+      if (!active) {
+        return
+      }
+      if (result.kind === 'ok') {
+        keepSession(result.value.token, host)
+        setSession({ token: result.value.token, host })
+      } else {
+        setSession({ token: undefined, host, error: result.message })
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [launch, host])
   // Read at once, so the first paint already has the chosen mode.
   const [initialMode] = useState(readThemeMode)
   return (
@@ -146,9 +174,13 @@ export function App() {
               {token === undefined ? (
                 <>
                   <TitleBar host={host} title={TITLE} />
-                  <Container width="large" p="lg">
-                    <Notice tone="error">{noToken(host)}</Notice>
-                  </Container>
+                  {launch === undefined && (
+                    <Container width="large" p="lg">
+                      <Notice tone="error">
+                        {session.error ?? noToken(host)}
+                      </Notice>
+                    </Container>
+                  )}
                 </>
               ) : (
                 <Dashboard token={token} host={host} />
@@ -581,11 +613,46 @@ function Dashboard({ token, host }: { token: string; host: Host }) {
   )
 }
 
+type Session = {
+  token: string | undefined
+  host: Host
+  /** The launch code of the URL, until the server gives the token for it. */
+  launch?: string
+  /** Why the server did not give the token for the launch code. */
+  error?: string
+}
+
+// The server accepts a launch code one time, so a second effect of the same
+// page must not send it again.
+const launches = new Map<string, Promise<ApiResult<{ token: string }>>>()
+
+function exchangeLaunch(
+  code: string,
+  host: Host,
+): Promise<ApiResult<{ token: string }>> {
+  let exchange = launches.get(code)
+  if (exchange === undefined) {
+    exchange = postLaunch(code, host)
+    launches.set(code, exchange)
+  }
+  return exchange
+}
+
+function keepSession(token: string, host: Host): void {
+  try {
+    window.sessionStorage.setItem(TOKEN_KEY, token)
+    window.sessionStorage.setItem(HOST_KEY, host)
+  } catch {
+    // The browser can block storage. A reload then needs the URL again.
+  }
+}
+
 /**
- * Takes the token and the host from the URL fragment that devhub ui printed,
- * keeps them in sessionStorage, and removes them from the address bar.
+ * Takes the token or the launch code, and the host, from the URL fragment
+ * that devhub ui made, keeps a token in sessionStorage, and removes the
+ * fragment from the address bar.
  */
-function takeSession(): { token: string | undefined; host: Host } {
+function takeSession(): Session {
   let storedToken: string | null = null
   let storedHost: string | null = null
   try {
@@ -595,14 +662,11 @@ function takeSession(): { token: string | undefined; host: Host } {
     // The browser can block storage. The token then lives in memory only.
   }
   const hash = window.location.hash
-  const { token, fromHash } = resolveToken(hash, storedToken)
+  const { token, launch, fromHash } = resolveToken(hash, storedToken)
   const host = resolveHost(hash, storedHost)
-  if (fromHash && token !== undefined) {
-    try {
-      window.sessionStorage.setItem(TOKEN_KEY, token)
-      window.sessionStorage.setItem(HOST_KEY, host)
-    } catch {
-      // The browser can block storage. A reload then needs the URL again.
+  if (fromHash) {
+    if (token !== undefined) {
+      keepSession(token, host)
     }
     window.history.replaceState(
       null,
@@ -610,5 +674,5 @@ function takeSession(): { token: string | undefined; host: Host } {
       window.location.pathname + window.location.search,
     )
   }
-  return { token, host }
+  return launch === undefined ? { token, host } : { token, host, launch }
 }

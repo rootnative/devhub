@@ -146,6 +146,12 @@ and fixes and additions bump the last digit (`0.0.2`).
   next build that fits serves the run, or Expo CLI builds the app. Such a
   build also does not count as a copy of a new build, so DevHub stores the
   new build. Before, the cache provider used the file with no check.
+- On Linux, `devhub ui` opens the browser with a link that has a code,
+  not the token. The page gives the code to the server for the token, one
+  time and only in the first 60 seconds. Before, the token was in the
+  arguments of `xdg-open` and of a browser that it started, where another
+  user of the computer can read it. The URL that `devhub ui` prints still
+  has the token, and macOS, Windows, and `--no-open` don't change.
 
 ## [0.0.0-alpha.1] - 2026-10-20
 
