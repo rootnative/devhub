@@ -26,3 +26,28 @@ export function decideNavigation(
   }
   return 'block'
 }
+
+/** The browser permissions that the page uses: Copy of the store folder. */
+const PAGE_PERMISSIONS: ReadonlySet<string> = new Set([
+  'clipboard-sanitized-write',
+])
+
+/**
+ * `true` when the window gives `permission` to a request from
+ * `requestingUrl`, a URL or an origin. Only the page gets a permission, and
+ * only one that it uses.
+ */
+export function allowPermission(
+  pageUrl: string,
+  permission: string,
+  requestingUrl: string,
+): boolean {
+  if (!PAGE_PERMISSIONS.has(permission)) {
+    return false
+  }
+  try {
+    return new URL(requestingUrl).origin === new URL(pageUrl).origin
+  } catch {
+    return false
+  }
+}

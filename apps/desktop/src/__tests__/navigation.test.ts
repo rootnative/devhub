@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideNavigation } from '../navigation'
+import { allowPermission, decideNavigation } from '../navigation'
 
 const PAGE = 'http://127.0.0.1:51234/#token=abc'
 
@@ -26,5 +26,56 @@ describe('decideNavigation', () => {
     expect(decideNavigation(PAGE, 'devhub://sync')).toBe('block')
     expect(decideNavigation(PAGE, 'not a url')).toBe('block')
     expect(decideNavigation('not a url', 'https://expo.dev/')).toBe('block')
+  })
+})
+
+describe('allowPermission', () => {
+  it('gives the page the clipboard write of its Copy button', () => {
+    expect(
+      allowPermission(
+        PAGE,
+        'clipboard-sanitized-write',
+        'http://127.0.0.1:51234/',
+      ),
+    ).toBe(true)
+    expect(
+      allowPermission(
+        PAGE,
+        'clipboard-sanitized-write',
+        'http://127.0.0.1:51234',
+      ),
+    ).toBe(true)
+  })
+
+  it('refuses each other permission, also to the page', () => {
+    for (const permission of [
+      'clipboard-read',
+      'notifications',
+      'media',
+      'geolocation',
+      'openExternal',
+      'fullscreen',
+      'unknown',
+    ]) {
+      expect(allowPermission(PAGE, permission, 'http://127.0.0.1:51234/')).toBe(
+        false,
+      )
+    }
+  })
+
+  it('refuses a permission to another origin', () => {
+    expect(
+      allowPermission(PAGE, 'clipboard-sanitized-write', 'https://expo.dev/'),
+    ).toBe(false)
+    expect(
+      allowPermission(
+        PAGE,
+        'clipboard-sanitized-write',
+        'http://127.0.0.1:51235/',
+      ),
+    ).toBe(false)
+    expect(
+      allowPermission(PAGE, 'clipboard-sanitized-write', 'not a url'),
+    ).toBe(false)
   })
 })

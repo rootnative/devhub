@@ -27,7 +27,7 @@ import {
   loginState,
   openedAtLogin,
 } from './login'
-import { decideNavigation } from './navigation'
+import { allowPermission, decideNavigation } from './navigation'
 import { syncNotice, type Notice } from './notice'
 import {
   DEFAULT_SETTINGS,
@@ -435,6 +435,22 @@ function openWindow(url: string, visible: boolean): void {
       void shell.openExternal(target)
     }
   })
+  // The server never sends a redirect, so a redirect away from the page is
+  // blocked, and does not open in the browser.
+  window.webContents.on('will-redirect', (event) => {
+    if (decideNavigation(url, event.url) !== 'allow') {
+      event.preventDefault()
+    }
+  })
+  session.defaultSession.setPermissionRequestHandler(
+    (_contents, permission, callback, details) => {
+      callback(allowPermission(url, permission, details.requestingUrl))
+    },
+  )
+  session.defaultSession.setPermissionCheckHandler(
+    (_contents, permission, requestingOrigin) =>
+      allowPermission(url, permission, requestingOrigin),
+  )
   window.webContents.setWindowOpenHandler(({ url: target }) => {
     if (decideNavigation(url, target) === 'external') {
       void shell.openExternal(target)
