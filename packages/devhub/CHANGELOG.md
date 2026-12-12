@@ -104,6 +104,17 @@ and fixes and additions bump the last digit (`0.0.2`).
   before. When `devhub match` can't find `expo/fingerprint`, its message
   says to update Expo to SDK 58.
 
+### Fixed
+
+- A command that stops because of an error that DevHub doesn't expect
+  prints one message on stderr and exits with `1`. Before, it printed a
+  stack trace. The message ends with the address for a bug report.
+- `devhub doctor` and the Setup page show each check, also when one check
+  stops with an error. That check shows "Not checked" and the error. The
+  Store check names the cause when a part of the store path is a file, or
+  when your user can't open a folder of the store. Before, the doctor
+  stopped with a stack trace, and the Setup page showed only the error.
+
 ## [0.0.0-alpha.1] - 2026-10-20
 
 The second alpha. DevHub finds the stored build that matches the native

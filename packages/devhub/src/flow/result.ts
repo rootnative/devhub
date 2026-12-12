@@ -23,3 +23,11 @@ export function failure(message: string): FlowError {
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
+
+export function unexpected(error: unknown): string {
+  return `DevHub hit an error that it did not expect: ${errorMessage(error)}`
+}
+
+/** The end of a message about an error that DevHub does not expect. */
+export const REPORT_IT =
+  'If the message does not give the fix, report it at https://github.com/rootnative/devhub/issues.'

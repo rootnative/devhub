@@ -21,6 +21,7 @@ import {
 import { scanStore } from '../store/builds'
 import { isErrnoException } from '../store/files'
 import { resolveHome } from '../store/home'
+import { errorMessage, REPORT_IT } from './result'
 import { whoami } from './whoami'
 
 /** The `engines.node` of the package. A test keeps the two the same. */
@@ -70,13 +71,36 @@ export type DoctorDeps = {
  */
 export async function doctor(deps: DoctorDeps): Promise<DoctorReport> {
   const checks = await Promise.all([
-    checkNode(deps),
-    checkStore(deps),
-    checkEas(deps),
-    checkAndroid(deps),
-    checkIos(deps),
+    guard({ id: 'node', label: 'Node', status: 'fail' }, () => checkNode(deps)),
+    guard({ id: 'store', label: 'Store', status: 'fail' }, () =>
+      checkStore(deps),
+    ),
+    guard({ id: 'eas', label: 'EAS', status: 'warn' }, () => checkEas(deps)),
+    guard({ id: 'android', label: 'Android', status: 'warn' }, () =>
+      checkAndroid(deps),
+    ),
+    guard({ id: 'ios', label: 'iOS', status: 'warn' }, () => checkIos(deps)),
   ])
   return { checks }
+}
+
+/**
+ * Gives a check that throws as one row, so the other rows still show. The
+ * status is the one that the check gives for a problem of its own.
+ */
+async function guard(
+  row: Pick<DoctorCheck, 'id' | 'label' | 'status'>,
+  check: () => DoctorCheck | Promise<DoctorCheck>,
+): Promise<DoctorCheck> {
+  try {
+    return await check()
+  } catch (error) {
+    return {
+      ...row,
+      detail: 'Not checked',
+      fix: `DevHub cannot finish the check: ${errorMessage(error)}. ${REPORT_IT}`,
+    }
+  }
 }
 
 /** `true` when no check is `fail`. The CLI exit code is `1` otherwise. */
@@ -124,13 +148,32 @@ function checkNode({ nodeVersion, electronVersion }: DoctorDeps): DoctorCheck {
 async function checkStore(deps: DoctorDeps): Promise<DoctorCheck> {
   const home = resolveHome(deps)
   const where = deps.env.DEVHUB_HOME ? `${home} (from DEVHUB_HOME)` : home
-  const fail = (fix: string): DoctorCheck => ({
-    id: 'store',
-    label: 'Store',
-    status: 'fail',
-    detail: where,
-    fix,
-  })
+  try {
+    return await inspectStore(home, where)
+  } catch (error) {
+    const code = isErrnoException(error) ? error.code : undefined
+    if (code === 'ENOTDIR') {
+      return storeFailure(
+        where,
+        `A part of the store path is a file, not a folder: ${errorMessage(error)}. Move the file, or set DEVHUB_HOME to a different folder. ${AFTER_PROFILE_CHANGE}`,
+      )
+    }
+    if (code === 'EACCES' || code === 'EPERM') {
+      return storeFailure(
+        where,
+        `DevHub cannot open a folder of the store: ${errorMessage(error)}. Give your user access to the folder, or set DEVHUB_HOME to a different folder. ${AFTER_PROFILE_CHANGE}`,
+      )
+    }
+    throw error
+  }
+}
+
+function storeFailure(where: string, fix: string): DoctorCheck {
+  return { id: 'store', label: 'Store', status: 'fail', detail: where, fix }
+}
+
+async function inspectStore(home: string, where: string): Promise<DoctorCheck> {
+  const fail = (fix: string) => storeFailure(where, fix)
   const noWrite = (folder: string) =>
     fail(
       `DevHub cannot write to ${folder}. Give your user write access to the folder, or set DEVHUB_HOME to a folder that you can write to. ${AFTER_PROFILE_CHANGE}`,

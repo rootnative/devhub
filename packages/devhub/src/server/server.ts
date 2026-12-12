@@ -8,7 +8,7 @@ import {
 } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { CliContext } from '../cli/context'
-import { errorMessage } from '../flow/result'
+import { unexpected } from '../flow/result'
 import {
   API_ROUTES,
   apiError,
@@ -278,10 +278,6 @@ function accepts(accept: string | undefined, type: string): boolean {
   return (accept ?? '')
     .split(',')
     .some((entry) => entry.split(';')[0]?.trim().toLowerCase() === type)
-}
-
-function unexpected(error: unknown): string {
-  return `DevHub hit an error that it did not expect: ${errorMessage(error)}`
 }
 
 function sendText(

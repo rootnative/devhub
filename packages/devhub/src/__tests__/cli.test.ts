@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json' with { type: 'json' }
 import { EXIT_CODE, run } from '../cli/run'
+import type { CommandRunner } from '../command/run-command'
 import type { EasBuild } from '../eas/build'
 import { buildFolder } from '../store/builds'
 import { acquireSyncLock, StoreLockedError } from '../store/lock'
@@ -89,6 +90,32 @@ describe('devhub CLI', () => {
     expect(out).toEqual([])
     expect(err.join('\n')).toContain(message)
     expect(err.join('\n')).toContain(`Run "${help}"`)
+  })
+
+  it('gives one message and exit code 1, not a stack trace, for an error that DevHub does not expect', async () => {
+    const { io, out, err } = capture()
+    const noAccess: CommandRunner = async (command) => {
+      throw Object.assign(new Error(`spawn ${command[0]} EACCES`), {
+        code: 'EACCES',
+      })
+    }
+
+    expect(
+      await run(
+        ['devices'],
+        testContext({
+          io,
+          home: '/unused',
+          homedir: '/unused',
+          platform: 'linux',
+          run: noAccess,
+        }),
+      ),
+    ).toBe(EXIT_CODE.failure)
+    expect(out).toEqual([])
+    expect(err).toEqual([
+      'DevHub hit an error that it did not expect: spawn adb EACCES\nIf the message does not give the fix, report it at https://github.com/rootnative/devhub/issues.',
+    ])
   })
 })
 

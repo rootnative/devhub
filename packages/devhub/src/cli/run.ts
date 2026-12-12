@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util'
+import { REPORT_IT, unexpected } from '../flow/result'
 import { version } from '../index'
 import {
   EXIT_CODE,
@@ -60,6 +61,21 @@ export async function run(
   context: Partial<CliContext> = {},
 ): Promise<number> {
   const full: CliContext = { ...processContext(), ...context }
+  try {
+    return await dispatch(argv, full)
+  } catch (error) {
+    // A flow gives each known failure as a message. An error here is one
+    // that DevHub does not expect. The desktop app shows stderr as text, so
+    // a stack trace helps nobody there.
+    full.io.err(`${unexpected(error)}\n${REPORT_IT}`)
+    return EXIT_CODE.failure
+  }
+}
+
+async function dispatch(
+  argv: readonly string[],
+  full: CliContext,
+): Promise<number> {
   const { io } = full
   const [first, ...rest] = argv
   if (first !== undefined && !first.startsWith('-')) {

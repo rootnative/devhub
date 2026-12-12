@@ -45,12 +45,13 @@ const notFound = (program: string) =>
 
 /**
  * A fake for each program that the checks run: eas-cli, adb, and
- * xcodebuild. `missing` is a program that does not start.
+ * xcodebuild. `missing` is a program that does not start. `no-access` is
+ * a program that the user cannot run.
  */
 function fakeTools(
   options: {
     eas?: 'signed-in' | 'signed-out' | 'missing'
-    adb?: CommandResult | 'missing'
+    adb?: CommandResult | 'missing' | 'no-access'
     xcode?: CommandResult | 'missing'
   } = {},
 ): CommandRunner {
@@ -71,6 +72,11 @@ function fakeTools(
     if (program === 'adb' && command[1] === 'version') {
       if (options.adb === 'missing') {
         throw notFound(command[0])
+      }
+      if (options.adb === 'no-access') {
+        throw Object.assign(new Error(`spawn ${command[0]} EACCES`), {
+          code: 'EACCES',
+        })
       }
       return options.adb ?? { code: 0, stdout: ADB_OUTPUT, stderr: '' }
     }
@@ -237,6 +243,77 @@ describe('doctor', () => {
       fix: `${home} is a file, not a folder. Move the file, or set DEVHUB_HOME to a different folder. After a change to a shell profile, open a new terminal, or quit the DevHub app and open it again.`,
     })
     expect(doctorPassed(report)).toBe(false)
+  })
+
+  // Windows gives ENOENT, not ENOTDIR, for a path under a file.
+  it.skipIf(process.platform === 'win32')(
+    'fails the store check when a part of the store path is a file',
+    async () => {
+      const input = await deps()
+      const file = input.env.DEVHUB_HOME ?? ''
+      await writeFile(file, 'not a folder')
+      const home = path.join(file, 'store')
+      input.env = { DEVHUB_HOME: home }
+
+      const report = await doctor(input)
+
+      expect(check(report, 'store')).toMatchObject({
+        status: 'fail',
+        detail: `${home} (from DEVHUB_HOME)`,
+        fix: expect.stringMatching(
+          /^A part of the store path is a file, not a folder: ENOTDIR: .+\. Move the file, or set DEVHUB_HOME to a different folder\./,
+        ),
+      })
+      expect(doctorPassed(report)).toBe(false)
+    },
+  )
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'fails the store check when DevHub cannot open a folder of the store',
+    async () => {
+      const input = await deps()
+      const locked = input.env.DEVHUB_HOME ?? ''
+      await mkdir(locked)
+      await chmod(locked, 0o000)
+      input.env = { DEVHUB_HOME: path.join(locked, 'store') }
+
+      try {
+        const report = await doctor(input)
+
+        expect(check(report, 'store')).toMatchObject({
+          status: 'fail',
+          fix: expect.stringMatching(
+            /^DevHub cannot open a folder of the store: EACCES: .+\. Give your user access to the folder/,
+          ),
+        })
+      } finally {
+        await chmod(locked, 0o700)
+      }
+    },
+  )
+
+  it('gives a check that throws as one row, and runs the other checks', async () => {
+    const report = await doctor(
+      await deps({ run: fakeTools({ adb: 'no-access' }) }),
+    )
+
+    expect(check(report, 'android')).toEqual({
+      id: 'android',
+      label: 'Android',
+      status: 'warn',
+      detail: 'Not checked',
+      fix: expect.stringMatching(
+        /^DevHub cannot finish the check: spawn \S*adb EACCES\. If the message does not give the fix, report it at https:\/\/github\.com\/rootnative\/devhub\/issues\.$/,
+      ),
+    })
+    expect(report.checks.map((item) => item.id)).toEqual([
+      'node',
+      'store',
+      'eas',
+      'android',
+      'ios',
+    ])
+    expect(doctorPassed(report)).toBe(true)
   })
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
