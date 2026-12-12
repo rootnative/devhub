@@ -1,4 +1,5 @@
 import { realpath, stat } from 'node:fs/promises'
+import path from 'node:path'
 import { apkAbis } from '../binary/apk'
 import {
   TIME_LIMIT,
@@ -24,6 +25,7 @@ import {
 import { unpackIosBuild } from '../install/unpack'
 import { storeLocalBuild } from '../local/store-local'
 import { scanStore } from '../store/builds'
+import { hashFile } from '../store/files'
 import { resolveHome, type HomeOptions } from '../store/home'
 import { readAppConfig, type AppConfigValues } from './app-config'
 import {
@@ -113,6 +115,34 @@ export function createCacheProvider(deps: CacheProviderDeps): CacheProvider {
     return hash
   }
 
+  // The upload can look at a build again after the resolve. So the run
+  // reads each file one time, and gives each warning one time.
+  const hashChecks = new Map<string, Promise<string | undefined>>()
+
+  /**
+   * The first build whose file still has the SHA-256 of its record, the same
+   * check as `devhub install`. Each build that fails gets a warning.
+   */
+  async function firstIntact(
+    builds: readonly LocalStoredBuild[],
+  ): Promise<LocalStoredBuild | undefined> {
+    for (const build of builds) {
+      let check = hashChecks.get(build.id)
+      if (check === undefined) {
+        check = hashProblem(build)
+        hashChecks.set(build.id, check)
+        const problem = await check
+        if (problem !== undefined) {
+          deps.warn(problem)
+        }
+      }
+      if ((await check) === undefined) {
+        return build
+      }
+    }
+    return undefined
+  }
+
   async function androidTargets(device: unknown): Promise<Targets> {
     const adb = resolveAdb(deps)
     const ready = (await listAndroidDevices(deps.run, adb, deps.cwd)).filter(
@@ -172,8 +202,8 @@ export function createCacheProvider(deps: CacheProviderDeps): CacheProvider {
     const abis = allArch
       ? [...ANDROID_ABIS]
       : targets.devices.map((target) => target.abi)
-    const fit = builds.find((build) => missingAbis(build, abis).length === 0)
-    if (fit === undefined) {
+    const fits = builds.filter((build) => missingAbis(build, abis).length === 0)
+    if (fits.length === 0) {
       const [newest] = builds
       const missing = newest === undefined ? abis : missingAbis(newest, abis)
       const names = allArch
@@ -186,6 +216,11 @@ export function createCacheProvider(deps: CacheProviderDeps): CacheProvider {
       )
       return null
     }
+    const fit = await firstIntact(fits)
+    if (fit === undefined) {
+      deps.log(NO_INTACT_BUILD)
+      return null
+    }
     deps.log(
       `Expo CLI installs the stored build ${short(fit.id)}, and does not build the app.`,
     )
@@ -196,14 +231,19 @@ export function createCacheProvider(deps: CacheProviderDeps): CacheProvider {
     builds: LocalStoredBuild[],
     home: string,
   ): Promise<string | null> {
-    const fit = builds.find(
+    const fits = builds.filter(
       (build) => build.record.local.hostArch === deps.arch,
     )
-    if (fit === undefined) {
+    if (fits.length === 0) {
       const [newest] = builds
       deps.log(
         `The stored build ${short(newest?.id)} has the same fingerprint, but a Mac with the architecture ${newest?.record.local.hostArch ?? 'unknown'} made it. Expo CLI builds the app.`,
       )
+      return null
+    }
+    const fit = await firstIntact(fits)
+    if (fit === undefined) {
+      deps.log(NO_INTACT_BUILD)
       return null
     }
     const app = await unpackIosBuild(fit, { run: deps.run, cwd: home, home })
@@ -234,11 +274,15 @@ export function createCacheProvider(deps: CacheProviderDeps): CacheProvider {
       ),
     )
     if (platform === 'ios') {
-      return builds.find((build) => build.record.local.hostArch === deps.arch)
+      return firstIntact(
+        builds.filter((build) => build.record.local.hostArch === deps.arch),
+      )
     }
     const abis = await apkAbis(buildPath)
-    return builds.find(
-      (build) => abis.length > 0 && missingAbis(build, abis).length === 0,
+    return firstIntact(
+      builds.filter(
+        (build) => abis.length > 0 && missingAbis(build, abis).length === 0,
+      ),
     )
   }
 
@@ -403,6 +447,28 @@ async function gitCommit(
   } catch {
     return undefined
   }
+}
+
+const NO_INTACT_BUILD =
+  'DevHub cannot use a stored build that fits. Expo CLI builds the app.'
+
+/**
+ * The sync and the local store write the hash of the file that they store,
+ * so a different hash means that the file changed after that.
+ */
+async function hashProblem(
+  build: LocalStoredBuild,
+): Promise<string | undefined> {
+  let sha256: string
+  try {
+    sha256 = (await hashFile(build.path)).sha256
+  } catch (error) {
+    return `DevHub cannot read the file of the stored build ${short(build.id)}, so it does not use the build. ${message(error)}`
+  }
+  if (sha256 === build.record.sha256) {
+    return undefined
+  }
+  return `The file ${build.path} of the stored build ${short(build.id)} changed after DevHub stored it: its SHA-256 is not the one in its record. DevHub does not use the build. Delete the folder ${path.dirname(build.path)}.`
 }
 
 function short(id: string | undefined): string {

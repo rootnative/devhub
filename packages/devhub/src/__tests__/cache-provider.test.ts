@@ -205,6 +205,49 @@ describe('resolveBuildCache for Android', () => {
     expect(warnings).toEqual([])
   })
 
+  it('does not serve a build whose file changed, and serves the next build that fits', async () => {
+    const home = await tempDir()
+    const older = await writeLocalBuild(
+      home,
+      ID_A,
+      localBuild({ fingerprintHash: HASH }),
+    )
+    const newer = await writeLocalBuild(
+      home,
+      ID_B,
+      localBuild({ fingerprintHash: HASH }),
+      'app.apk',
+      new Date('2026-10-18T09:00:00.000Z'),
+    )
+    await writeFile(newer, 'changed')
+    const { plugin, logs, warnings } = provider(home, androidRun().run)
+
+    expect(await plugin.resolveBuildCache(ANDROID)).toBe(older)
+    expect(warnings).toEqual([
+      `The file ${newer} of the stored build bbbb2222 changed after DevHub stored it: its SHA-256 is not the one in its record. DevHub does not use the build. Delete the folder ${path.dirname(newer)}.`,
+    ])
+    expect(logs).toEqual([
+      'Expo CLI installs the stored build aaaa1111, and does not build the app.',
+    ])
+  })
+
+  it('builds when the file of each build that fits changed', async () => {
+    const home = await tempDir()
+    const file = await writeLocalBuild(
+      home,
+      ID_A,
+      localBuild({ fingerprintHash: HASH }),
+    )
+    await writeFile(file, 'changed')
+    const { plugin, logs, warnings } = provider(home, androidRun().run)
+
+    expect(await plugin.resolveBuildCache(ANDROID)).toBeNull()
+    expect(warnings).toHaveLength(1)
+    expect(logs).toEqual([
+      'DevHub cannot use a stored build that fits. Expo CLI builds the app.',
+    ])
+  })
+
   it('does not serve an EAS build, or a build of another variant', async () => {
     const home = await tempDir()
     await writeStoredBuild(
@@ -394,6 +437,26 @@ describe('resolveBuildCache for iOS', () => {
     ])
   })
 
+  it('does not unpack a build whose archive changed', async () => {
+    const home = await tempDir()
+    const file = await writeLocalBuild(
+      home,
+      ID_A,
+      iosBuild('arm64'),
+      'app.tar.gz',
+    )
+    await writeFile(file, 'changed')
+    const tools = fakeDeviceTools({ archive: ['My App.app'] })
+    const { plugin, logs, warnings } = provider(home, tools.run)
+
+    expect(await plugin.resolveBuildCache(IOS)).toBeNull()
+    expect(warnings[0]).toContain('of the stored build aaaa1111 changed')
+    expect(logs).toEqual([
+      'DevHub cannot use a stored build that fits. Expo CLI builds the app.',
+    ])
+    expect(tools.calls.some((command) => command[0] === 'tar')).toBe(false)
+  })
+
   it('builds when only a Mac of another architecture made the build', async () => {
     const home = await tempDir()
     await writeLocalBuild(home, ID_A, iosBuild('x64'), 'app.tar.gz')
@@ -494,6 +557,28 @@ describe('uploadBuildCache', () => {
     expect(logs).toEqual([
       'The DevHub store has this build already (aaaa1111). DevHub does not store it again.',
     ])
+  })
+
+  it('stores the build when the stored copy changed, with one warning in the run', async () => {
+    const home = await tempDir()
+    const damaged = await writeLocalBuild(
+      home,
+      ID_A,
+      localBuild({ fingerprintHash: HASH, abis: ['arm64-v8a', 'x86_64'] }),
+    )
+    await writeFile(damaged, 'changed')
+    const { plugin, warnings } = provider(home, androidRun().run)
+
+    expect(await plugin.resolveBuildCache(ANDROID)).toBeNull()
+    const stored = await plugin.uploadBuildCache({
+      ...ANDROID,
+      projectRoot: await tempDir(),
+      buildPath: await apk(['x86_64']),
+    })
+
+    expect(stored).not.toBe(damaged)
+    expect((await scanStore(home)).builds).toHaveLength(2)
+    expect(warnings).toHaveLength(1)
   })
 
   it('stores a build for a device that the stored build does not fit', async () => {

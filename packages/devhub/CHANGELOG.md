@@ -140,6 +140,12 @@ and fixes and additions bump the last digit (`0.0.2`).
   this computer (`127.0.0.1`, `::1`, or `localhost`) can still use http.
   The error names only the address of the server, not the full URL, which
   can hold a token.
+- The cache provider checks the SHA-256 hash of a stored build before it
+  gives the build to `npx expo run:*`, the same as `devhub install`. A
+  build whose file changed after DevHub stored it gets a warning, and the
+  next build that fits serves the run, or Expo CLI builds the app. Such a
+  build also does not count as a copy of a new build, so DevHub stores the
+  new build. Before, the cache provider used the file with no check.
 
 ## [0.0.0-alpha.1] - 2026-10-20
 

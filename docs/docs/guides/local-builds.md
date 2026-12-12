@@ -59,6 +59,10 @@ A stored build serves a run when all of these agree:
   checks only that device. With `--all-arch`, the APK must hold all four
   ABIs.
 - **iOS: the Mac.** A Mac with the same architecture made the build.
+- **The file.** The file has the SHA-256 hash of its record, the same check
+  as [`devhub install`](../commands/install.md#the-hash-check). A file that
+  changed after DevHub stored it gets a warning, and the next build that
+  fits serves the run.
 
 The newest build that fits wins. The project folder is not part of the
 match, so two clones of one project share their builds.
