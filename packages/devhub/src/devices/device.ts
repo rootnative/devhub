@@ -1,7 +1,8 @@
-import type {
-  Command,
-  CommandResult,
-  CommandRunner,
+import {
+  CommandTimeoutError,
+  type Command,
+  type CommandResult,
+  type CommandRunner,
 } from '../command/run-command'
 import { isErrnoException } from '../store/files'
 
@@ -34,18 +35,25 @@ export class DeviceError extends Error {
   }
 }
 
-/** Runs a device tool. A program that does not start gives `missing`. */
+/**
+ * Runs a device tool. A program that does not start gives `missing`, and a
+ * program that does not end in `timeoutMs` gives the timeout message.
+ */
 export async function runTool(
   run: CommandRunner,
   command: Command,
   cwd: string,
   missing: string,
+  timeoutMs: number,
 ): Promise<CommandResult> {
   try {
-    return await run(command, { cwd })
+    return await run(command, { cwd, timeoutMs })
   } catch (error) {
     if (isErrnoException(error) && error.code === 'ENOENT') {
       throw new DeviceError(missing)
+    }
+    if (error instanceof CommandTimeoutError) {
+      throw new DeviceError(error.message)
     }
     throw error
   }

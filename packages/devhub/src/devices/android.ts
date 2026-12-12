@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import {
   AFTER_PROFILE_CHANGE,
+  TIME_LIMIT,
   outputTail,
   type Command,
   type CommandRunner,
@@ -199,7 +200,7 @@ export async function listAndroidDevices(
   cwd: string,
 ): Promise<Device[]> {
   const command = adbDevicesCommand(adb)
-  const result = await runTool(run, command, cwd, ADB_MISSING)
+  const result = await runTool(run, command, cwd, ADB_MISSING, TIME_LIMIT.query)
   if (result.code !== 0) {
     throw new DeviceError(
       `"adb devices" failed with exit code ${result.code}.${outputTail(result.stderr)}`,
@@ -224,7 +225,10 @@ async function readAvdName(
   cwd: string,
 ): Promise<string | undefined> {
   try {
-    const result = await run(adbAvdNameCommand(adb, serial), { cwd })
+    const result = await run(adbAvdNameCommand(adb, serial), {
+      cwd,
+      timeoutMs: TIME_LIMIT.query,
+    })
     return result.code === 0 ? parseAvdName(result.stdout) : undefined
   } catch {
     return undefined

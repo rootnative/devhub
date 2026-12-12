@@ -1,4 +1,5 @@
 import {
+  TIME_LIMIT,
   outputTail,
   type Command,
   type CommandRunner,
@@ -87,7 +88,13 @@ export async function listIosSimulators(
   run: CommandRunner,
   cwd: string,
 ): Promise<Device[]> {
-  const result = await runTool(run, simctlListCommand(), cwd, XCRUN_MISSING)
+  const result = await runTool(
+    run,
+    simctlListCommand(),
+    cwd,
+    XCRUN_MISSING,
+    TIME_LIMIT.query,
+  )
   if (result.code !== 0) {
     throw new DeviceError(
       `"xcrun simctl list" failed with exit code ${result.code}. ${XCODE_FIX}${outputTail(result.stderr)}`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXIT_CODE, run } from '../cli/run'
-import type { CommandRunner } from '../command/run-command'
+import { CommandTimeoutError, type CommandRunner } from '../command/run-command'
 import { canSync, whoami } from '../flow/whoami'
 import { capture, fakeEas, testContext } from './helpers'
 
@@ -74,6 +74,18 @@ describe('whoami', () => {
       cli: 'eas',
       message:
         '"eas whoami" failed with exit code 1.\nrequest to https://api.expo.dev failed',
+    })
+  })
+
+  it('reports failed with the time limit when eas-cli does not answer', async () => {
+    const run: CommandRunner = async (command, options) => {
+      throw new CommandTimeoutError(command, options.timeoutMs ?? 0)
+    }
+
+    await expect(whoami({ run, cwd: '/work' })).resolves.toEqual({
+      state: 'failed',
+      cli: 'eas',
+      message: expect.stringMatching(/^"eas whoami" did not end in 5 min,/),
     })
   })
 

@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { apkAbis } from '../binary/apk'
-import { outputTail, type CommandRunner } from '../command/run-command'
+import {
+  TIME_LIMIT,
+  outputTail,
+  type CommandRunner,
+} from '../command/run-command'
 import { runTool } from '../devices/device'
 import { tarCreateCommand } from '../install/unpack'
 import {
@@ -117,6 +121,7 @@ async function packApp(
     ),
     options.home,
     TAR_PACK_MISSING,
+    TIME_LIMIT.long,
   )
   if (result.code !== 0) {
     throw new Error(

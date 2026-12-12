@@ -1,4 +1,8 @@
-import { outputTail, type CommandRunner } from '../command/run-command'
+import {
+  TIME_LIMIT,
+  outputTail,
+  type CommandRunner,
+} from '../command/run-command'
 import { ADB_MISSING, adbInstallCommand } from '../devices/android'
 import {
   DeviceError,
@@ -121,6 +125,7 @@ export async function installBuild(
     adbInstallCommand(options.adb, device.id, build.path),
     options.cwd,
     ADB_MISSING,
+    TIME_LIMIT.long,
   )
   const failure = adbInstallFailure(result, {
     adb: options.adb,
@@ -149,6 +154,7 @@ async function installIosBuild(
     simctlInstallCommand(device.id, app),
     options.cwd,
     XCRUN_MISSING,
+    TIME_LIMIT.long,
   )
   if (result.code !== 0) {
     throw new DeviceError(

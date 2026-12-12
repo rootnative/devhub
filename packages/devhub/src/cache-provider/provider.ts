@@ -1,6 +1,10 @@
 import { realpath, stat } from 'node:fs/promises'
 import { apkAbis } from '../binary/apk'
-import type { Command, CommandRunner } from '../command/run-command'
+import {
+  TIME_LIMIT,
+  type Command,
+  type CommandRunner,
+} from '../command/run-command'
 import {
   ADB_MISSING,
   ANDROID_ABIS,
@@ -141,6 +145,7 @@ export function createCacheProvider(deps: CacheProviderDeps): CacheProvider {
         adbAbiListCommand(adb, target.id),
         deps.cwd,
         ADB_MISSING,
+        TIME_LIMIT.query,
       )
       const abi = result.code === 0 ? primaryAbi(result.stdout) : undefined
       if (abi === undefined) {
@@ -389,7 +394,10 @@ async function gitCommit(
   cwd: string,
 ): Promise<string | undefined> {
   try {
-    const result = await run(gitHeadCommand(), { cwd })
+    const result = await run(gitHeadCommand(), {
+      cwd,
+      timeoutMs: TIME_LIMIT.query,
+    })
     const hash = result.stdout.trim()
     return result.code === 0 && /^[0-9a-f]{40}$/.test(hash) ? hash : undefined
   } catch {

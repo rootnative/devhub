@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json' with { type: 'json' }
 import { EXIT_CODE, run } from '../cli/run'
-import type { CommandRunner } from '../command/run-command'
+import { CommandTimeoutError, type CommandRunner } from '../command/run-command'
 import type { EasBuild } from '../eas/build'
 import { buildFolder } from '../store/builds'
 import { acquireSyncLock, StoreLockedError } from '../store/lock'
@@ -445,6 +445,57 @@ describe('devhub sync', () => {
     expect(err.join('\n')).toContain('Run "eas login"')
   })
 
+  it('fails with the time limit when eas whoami does not answer', async () => {
+    const { home, project } = await setup()
+    const stuck: CommandRunner = async (command, options) => {
+      throw new CommandTimeoutError(command, options.timeoutMs ?? 0)
+    }
+    const { io, out, err } = capture()
+
+    const code = await run(
+      ['sync'],
+      testContext({ io, home, cwd: project, run: stuck }),
+    )
+
+    expect(code).toBe(EXIT_CODE.failure)
+    expect(out).toEqual([])
+    expect(err).toEqual([
+      '"eas whoami" did not end in 5 min, so DevHub stopped it. Make sure that the command works in a terminal, and then try again.',
+    ])
+  })
+
+  it('releases the store lock when eas build:list does not answer', async () => {
+    const { home, project } = await setup()
+    const eas = fakeEas({})
+    const stuck: CommandRunner = async (command, options) => {
+      if (command.includes('build:list')) {
+        throw new CommandTimeoutError(command, options.timeoutMs ?? 0)
+      }
+      return eas.run(command, options)
+    }
+    const { io, out } = capture()
+
+    const code = await run(
+      ['sync', '--json'],
+      testContext({ io, home, cwd: project, run: stuck }),
+    )
+
+    expect(code).toBe(EXIT_CODE.failure)
+    const report = JSON.parse(out.join('\n')) as {
+      projects: { status: string; error?: string }[]
+    }
+    expect(report.projects).toEqual([
+      expect.objectContaining({
+        status: 'failed',
+        error: expect.stringMatching(
+          /^"eas build:list .+" did not end in 5 min,/,
+        ),
+      }),
+    ])
+    const lock = await acquireSyncLock(home)
+    await lock.release()
+  })
+
   it('exits 3 with the lock message while another sync runs', async () => {
     const { home, project } = await setup()
     const eas = fakeEas({ development: [easBuild({ id: ID_A })] })
@@ -574,6 +625,32 @@ describe('devhub devices', () => {
       ['R58M12ABCDE', false],
     ])
     expect(result.devices[1]?.problem).toContain('USB debugging prompt')
+  })
+
+  it('gives a warning with the time limit when adb does not answer', async () => {
+    const { io, out } = capture()
+    const stuck: CommandRunner = async (command, options) => {
+      throw new CommandTimeoutError(command, options.timeoutMs ?? 0)
+    }
+
+    expect(
+      await run(
+        ['devices', '--json'],
+        testContext({
+          io,
+          home: '/unused',
+          homedir: '/unused',
+          platform: 'linux',
+          run: stuck,
+        }),
+      ),
+    ).toBe(EXIT_CODE.failure)
+    expect(JSON.parse(out.join('\n'))).toEqual({
+      devices: [],
+      warnings: [
+        '"adb devices -l" did not end in 60 s, so DevHub stopped it. Make sure that the command works in a terminal, and then try again.',
+      ],
+    })
   })
 
   it('says so when no device runs', async () => {

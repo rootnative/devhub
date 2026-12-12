@@ -1,3 +1,4 @@
+import { CommandTimeoutError } from '../command/run-command'
 import { EasCliError } from '../eas/cli'
 import { findEasProject } from '../eas/profiles'
 import { resolveHome, type HomeOptions } from '../store/home'
@@ -69,7 +70,7 @@ export async function syncBuilds(
     if (error instanceof StoreLockedError) {
       return { ...failure(error.message), busy: true }
     }
-    if (error instanceof EasCliError) {
+    if (error instanceof EasCliError || error instanceof CommandTimeoutError) {
       return failure(error.message)
     }
     throw error

@@ -106,6 +106,10 @@ Then DevHub runs `eas build:list --json --non-interactive --status finished`
 for each profile. It downloads each file from the URL in the EAS record.
 DevHub never reads, asks for, or stores a token.
 
+DevHub stops an eas-cli command that does not end in 5 minutes. When
+`eas whoami` stops, the sync fails. When `eas build:list` stops, that
+project fails, and the sync continues with the next project.
+
 ## Sync all your projects
 
 Each sync that is not a dry run records the project folder in the store.

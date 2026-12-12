@@ -1,7 +1,13 @@
 import { chmod, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { childEnv, runCommand } from '../command/run-command'
+import {
+  CommandTimeoutError,
+  TIME_LIMIT,
+  childEnv,
+  runCommand,
+  windowsKillTreeCommand,
+} from '../command/run-command'
 import { useTempDir } from './helpers'
 
 const ARGS = [
@@ -77,6 +83,67 @@ describe('runCommand', () => {
     await expect(
       runCommand(['devhub-no-such-program'], { cwd: dir }),
     ).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('stops a program that does not end in its time limit', async () => {
+    const dir = await tempDir()
+    const started = Date.now()
+
+    const error = await runCommand(
+      [process.execPath, '-e', 'setTimeout(() => {}, 30000)'],
+      { cwd: dir, timeoutMs: 300 },
+    ).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(CommandTimeoutError)
+    expect(error).toMatchObject({ code: 'ETIMEDOUT', timeoutMs: 300 })
+    expect(Date.now() - started).toBeLessThan(5000)
+  })
+
+  it('settles at the time limit when a child of the program keeps the pipes open', async () => {
+    const dir = await tempDir()
+    // The child of the program ends after 4 s, so the test leaves no process.
+    const program = [
+      "const { spawn } = require('node:child_process')",
+      "spawn(process.execPath, ['-e', 'setTimeout(() => {}, 4000)'], { stdio: 'inherit' })",
+      'setTimeout(() => {}, 30000)',
+    ].join('\n')
+    const started = Date.now()
+
+    await expect(
+      runCommand([process.execPath, '-e', program], {
+        cwd: dir,
+        timeoutMs: 300,
+      }),
+    ).rejects.toBeInstanceOf(CommandTimeoutError)
+    expect(Date.now() - started).toBeLessThan(3000)
+  })
+})
+
+describe('CommandTimeoutError', () => {
+  it('names the program without its folder, and the time limit', () => {
+    expect(
+      new CommandTimeoutError(
+        ['/sdk/platform-tools/adb', 'devices', '-l'],
+        TIME_LIMIT.query,
+      ).message,
+    ).toBe(
+      '"adb devices -l" did not end in 60 s, so DevHub stopped it. Make sure that the command works in a terminal, and then try again.',
+    )
+    expect(
+      new CommandTimeoutError(['eas', 'whoami'], TIME_LIMIT.eas).message,
+    ).toContain('"eas whoami" did not end in 5 min,')
+  })
+})
+
+describe('windowsKillTreeCommand', () => {
+  it('stops the process and its children with taskkill', () => {
+    expect(windowsKillTreeCommand(4321)).toEqual([
+      'taskkill',
+      '/pid',
+      '4321',
+      '/t',
+      '/f',
+    ])
   })
 })
 

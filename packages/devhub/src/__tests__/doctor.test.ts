@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json' with { type: 'json' }
 import { formatReport } from '../cli/doctor'
 import { EXIT_CODE, run } from '../cli/run'
-import type { CommandResult, CommandRunner } from '../command/run-command'
+import {
+  CommandTimeoutError,
+  type CommandResult,
+  type CommandRunner,
+} from '../command/run-command'
 import { parseAdbVersion } from '../devices/android'
 import { parseXcodeVersion } from '../devices/ios'
 import {
@@ -46,12 +50,13 @@ const notFound = (program: string) =>
 /**
  * A fake for each program that the checks run: eas-cli, adb, and
  * xcodebuild. `missing` is a program that does not start. `no-access` is
- * a program that the user cannot run.
+ * a program that the user cannot run. `stuck` is a program that does not
+ * end in the time limit that the check gives.
  */
 function fakeTools(
   options: {
     eas?: 'signed-in' | 'signed-out' | 'missing'
-    adb?: CommandResult | 'missing' | 'no-access'
+    adb?: CommandResult | 'missing' | 'no-access' | 'stuck'
     xcode?: CommandResult | 'missing'
   } = {},
 ): CommandRunner {
@@ -72,6 +77,9 @@ function fakeTools(
     if (program === 'adb' && command[1] === 'version') {
       if (options.adb === 'missing') {
         throw notFound(command[0])
+      }
+      if (options.adb === 'stuck') {
+        throw new CommandTimeoutError(command, runOptions.timeoutMs ?? 0)
       }
       if (options.adb === 'no-access') {
         throw Object.assign(new Error(`spawn ${command[0]} EACCES`), {
@@ -374,6 +382,23 @@ describe('doctor', () => {
       detail: 'adb not found',
       fix: 'DevHub cannot find adb. Install the Android SDK Platform-Tools with Android Studio, or set ANDROID_HOME to the folder of the Android SDK. After a change to a shell profile, open a new terminal, or quit the DevHub app and open it again. Then try again. Android installs need adb.',
     })
+  })
+
+  it('warns when adb does not answer in its time limit', async () => {
+    const report = await doctor(
+      await deps({ run: fakeTools({ adb: 'stuck' }) }),
+    )
+
+    expect(check(report, 'android')).toEqual({
+      id: 'android',
+      label: 'Android',
+      status: 'warn',
+      detail: 'adb does not answer',
+      fix: expect.stringMatching(
+        /^"adb version" did not end in 60 s, so DevHub stopped it\. .+ Android installs need adb\.$/,
+      ),
+    })
+    expect(doctorPassed(report)).toBe(true)
   })
 
   it('names the adb of ANDROID_HOME, and gives the end of a failed run', async () => {

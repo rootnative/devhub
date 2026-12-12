@@ -1,6 +1,7 @@
 import { mkdir, readdir, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
 import {
+  TIME_LIMIT,
   outputTail,
   type Command,
   type CommandRunner,
@@ -68,6 +69,7 @@ export async function unpackIosBuild(
       tarExtractCommand(build.path, temp),
       options.cwd,
       TAR_MISSING,
+      TIME_LIMIT.long,
     )
     if (result.code !== 0) {
       throw new DeviceError(

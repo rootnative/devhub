@@ -1,4 +1,4 @@
-import type { CommandRunner } from '../command/run-command'
+import { CommandTimeoutError, type CommandRunner } from '../command/run-command'
 import {
   EAS_ON_PATH,
   EasCliError,
@@ -42,6 +42,10 @@ export async function whoami(deps: WhoamiDeps): Promise<WhoamiReport> {
   } catch (error) {
     if (error instanceof EasCliError) {
       return { state: 'no-cli', cli: 'none', message: error.message }
+    }
+    if (error instanceof CommandTimeoutError) {
+      const cli = error.command[0] === 'npx' ? 'npx' : 'eas'
+      return { state: 'failed', cli, message: error.message }
     }
     throw error
   }

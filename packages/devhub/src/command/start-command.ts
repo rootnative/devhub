@@ -7,7 +7,7 @@ import type { Command, CommandOptions } from './run-command'
  */
 export type CommandStarter = (
   command: Command,
-  options: CommandOptions,
+  options: Pick<CommandOptions, 'cwd' | 'env'>,
 ) => Promise<number | null>
 
 /**

@@ -1,5 +1,6 @@
 import {
   AFTER_PROFILE_CHANGE,
+  TIME_LIMIT,
   formatCommand,
   outputTail,
   type Command,
@@ -69,7 +70,10 @@ export async function runEasWhoami(
   let eas = EAS_ON_PATH
   let result: CommandResult
   try {
-    result = await run(easWhoamiCommand(eas), { cwd })
+    result = await run(easWhoamiCommand(eas), {
+      cwd,
+      timeoutMs: TIME_LIMIT.eas,
+    })
   } catch (error) {
     if (!isNotFound(error)) {
       throw error
@@ -174,7 +178,7 @@ function unreadableOutput(): EasCliError {
 
 async function runEas(run: CommandRunner, command: Command, cwd: string) {
   try {
-    return await run(command, { cwd })
+    return await run(command, { cwd, timeoutMs: TIME_LIMIT.eas })
   } catch (error) {
     if (isNotFound(error)) {
       throw new EasCliError(

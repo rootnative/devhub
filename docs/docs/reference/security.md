@@ -41,6 +41,11 @@ DevHub runs each tool with a list of arguments, never with a shell string.
 A path, an app ID, or a build ID with a space or a quote cannot change the
 command.
 
+Each tool has a time limit: 60 seconds for a question such as
+`adb devices`, 5 minutes for eas-cli, and 15 minutes for an install or an
+unpack. DevHub stops a tool that does not end in its time, and gives a
+message. So a tool that stops answering cannot hold the store lock.
+
 ## The local page
 
 The page of [`devhub ui`](../commands/ui.md) listens on `127.0.0.1` only.

@@ -13,6 +13,7 @@ export {
 } from './cache-provider/provider'
 export type { RunOptions } from './cache-provider/key'
 export {
+  CommandTimeoutError,
   runCommand,
   type Command,
   type CommandOptions,

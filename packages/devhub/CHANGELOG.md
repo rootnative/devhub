@@ -16,6 +16,9 @@ and fixes and additions bump the last digit (`0.0.2`).
   of the Setup page says so, for example `Node 24.22.0, bundled with the
   app`. The app brings its own Node, but `eas` and `npx` still need a Node
   of the system. `DoctorDeps` has the optional `electronVersion` for this.
+- `CommandOptions` has the optional `timeoutMs`. `runCommand` stops the
+  program after that time, and rejects with the new `CommandTimeoutError`.
+  The default is 15 minutes.
 
 ### Changed
 
@@ -114,6 +117,12 @@ and fixes and additions bump the last digit (`0.0.2`).
   Store check names the cause when a part of the store path is a file, or
   when your user can't open a folder of the store. Before, the doctor
   stopped with a stack trace, and the Setup page showed only the error.
+- DevHub stops a tool that doesn't end in its time limit: 60 seconds for a
+  question such as `adb devices`, 5 minutes for eas-cli, and 15 minutes
+  for an install, an unpack, or a pack. Then the command, the page, or the
+  cache provider gives a message. Before, a tool that stopped answering
+  made DevHub wait with no end, and a sync kept the store lock, so no
+  other sync could start.
 
 ## [0.0.0-alpha.1] - 2026-10-20
 

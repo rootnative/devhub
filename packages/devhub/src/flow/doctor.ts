@@ -2,6 +2,8 @@ import { access, constants, stat } from 'node:fs/promises'
 import path from 'node:path'
 import {
   AFTER_PROFILE_CHANGE,
+  CommandTimeoutError,
+  TIME_LIMIT,
   outputTail,
   type Command,
   type CommandRunner,
@@ -12,7 +14,6 @@ import {
   parseAdbVersion,
   resolveAdb,
 } from '../devices/android'
-import { DeviceError, runTool } from '../devices/device'
 import {
   XCODE_FIX,
   parseXcodeVersion,
@@ -282,6 +283,15 @@ async function checkAndroid(deps: DoctorDeps): Promise<DoctorCheck> {
       fix: result.message,
     }
   }
+  if (result.kind === 'stuck') {
+    return {
+      id: 'android',
+      label: 'Android',
+      status: 'warn',
+      detail: 'adb does not answer',
+      fix: `${result.message} ${needs}`,
+    }
+  }
   if (result.code !== 0) {
     return {
       id: 'android',
@@ -325,6 +335,15 @@ async function checkIos(deps: DoctorDeps): Promise<DoctorCheck> {
       fix: result.message,
     }
   }
+  if (result.kind === 'stuck') {
+    return {
+      id: 'ios',
+      label: 'iOS',
+      status: 'warn',
+      detail: 'Xcode does not answer',
+      fix: `${result.message} ${needs}`,
+    }
+  }
   if (result.code !== 0) {
     return {
       id: 'ios',
@@ -346,6 +365,7 @@ async function checkIos(deps: DoctorDeps): Promise<DoctorCheck> {
 type ToolResult =
   | { kind: 'ran'; code: number | null; stdout: string; stderr: string }
   | { kind: 'missing'; message: string }
+  | { kind: 'stuck'; message: string }
 
 async function runCheckTool(
   deps: DoctorDeps,
@@ -353,11 +373,17 @@ async function runCheckTool(
   missing: string,
 ): Promise<ToolResult> {
   try {
-    const result = await runTool(deps.run, command, deps.cwd, missing)
+    const result = await deps.run(command, {
+      cwd: deps.cwd,
+      timeoutMs: TIME_LIMIT.query,
+    })
     return { kind: 'ran', ...result }
   } catch (error) {
-    if (error instanceof DeviceError) {
-      return { kind: 'missing', message: error.message }
+    if (isErrnoException(error) && error.code === 'ENOENT') {
+      return { kind: 'missing', message: missing }
+    }
+    if (error instanceof CommandTimeoutError) {
+      return { kind: 'stuck', message: error.message }
     }
     throw error
   }
