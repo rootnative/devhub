@@ -11,7 +11,7 @@ import {
 import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { isErrnoException, tempPath } from './files'
+import { isErrnoException, isRunning, tempPath } from './files'
 
 export class StoreLockedError extends Error {
   constructor(
@@ -229,19 +229,6 @@ function isHeld(lock: LockInfo): boolean {
 /** The start of the computer, in seconds since 1970. */
 function bootTime(): number {
   return Math.round(Date.now() / 1000 - os.uptime())
-}
-
-function isRunning(pid: number): boolean {
-  if (pid === process.pid) {
-    return true
-  }
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    // EPERM: the process runs, but it belongs to a different user.
-    return isErrnoException(error) && error.code === 'EPERM'
-  }
 }
 
 function isCode(error: unknown, code: string): boolean {

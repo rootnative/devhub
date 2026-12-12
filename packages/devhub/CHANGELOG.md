@@ -152,6 +152,10 @@ and fixes and additions bump the last digit (`0.0.2`).
   arguments of `xdg-open` and of a browser that it started, where another
   user of the computer can read it. The URL that `devhub ui` prints still
   has the token, and macOS, Windows, and `--no-open` don't change.
+- An iOS install deletes the temporary folders in `extracted/` that an
+  earlier unpack left when DevHub stopped at once, for example after a
+  force quit. Each folder can hold a full app. A folder of an unpack that
+  runs now stays.
 
 ## [0.0.0-alpha.1] - 2026-10-20
 

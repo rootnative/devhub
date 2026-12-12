@@ -14,6 +14,26 @@ export function tempPath(target: string): string {
   return `${target}.${process.pid}-${randomBytes(4).toString('hex')}.tmp`
 }
 
+/** The process ID in a name that `tempPath` made, or `undefined`. */
+export function tempPathOwner(name: string): number | undefined {
+  const pid = /\.(\d+)-[0-9a-f]{8}\.tmp$/.exec(name)?.[1]
+  return pid === undefined ? undefined : Number(pid)
+}
+
+/** `true` when a process with the ID runs, also a process of another user. */
+export function isRunning(pid: number): boolean {
+  if (pid === process.pid) {
+    return true
+  }
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    // EPERM: the process runs, but it belongs to a different user.
+    return isErrnoException(error) && error.code === 'EPERM'
+  }
+}
+
 /**
  * Writes a JSON file through a temporary file and a rename, so a reader never
  * sees half a file.

@@ -48,7 +48,9 @@ page show it too.
   record of `eas build:list --json` with no change, and the size and the
   SHA-256 hash of the file.
 - The `extracted` folder holds the unpacked iOS simulator builds. You can
-  delete it at any time. The next install unpacks the build again.
+  delete it at any time. The next install unpacks the build again. An
+  unpack that stops before its end leaves a folder whose name ends with
+  `.tmp`. The next unpack deletes it.
 - `sync.lock` exists only while a sync runs.
 
 Read the store with the CLI, for example with

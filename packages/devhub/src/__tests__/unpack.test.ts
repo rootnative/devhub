@@ -11,6 +11,7 @@ import {
   unpackIosBuild,
 } from '../install/unpack'
 import { EAS_RECORD_SCHEMA_VERSION, type StoredBuild } from '../store/builds'
+import { tempPath, tempPathOwner } from '../store/files'
 import { NOW, easBuild, fakeDeviceTools, useTempDir } from './helpers'
 
 const ID = 'aaaa1111-0000-4000-8000-000000000001'
@@ -30,6 +31,21 @@ function simulatorBuild(home: string): StoredBuild {
     },
   }
 }
+
+describe('tempPathOwner', () => {
+  it('reads the process ID of a name that tempPath made', () => {
+    expect(tempPathOwner(path.basename(tempPath('/store/extracted/x')))).toBe(
+      process.pid,
+    )
+    expect(tempPathOwner(`${ID}.123-0a1b2c3d.tmp`)).toBe(123)
+  })
+
+  it('gives undefined for another name', () => {
+    expect(tempPathOwner(ID)).toBeUndefined()
+    expect(tempPathOwner(`${ID}.tmp`)).toBeUndefined()
+    expect(tempPathOwner(`${ID}.123-xyz.tmp`)).toBeUndefined()
+  })
+})
 
 describe('tarExtractCommand', () => {
   it('keeps a path with a space as one argument', () => {
@@ -115,6 +131,22 @@ describe('unpackIosBuild', () => {
       `The archive app.tar.gz of the build ${ID} ${reason}`,
     )
     expect(await readdir(extractedRoot(home))).toEqual([])
+  })
+
+  it('deletes the folder of an unpack that stopped, and keeps the folder of an unpack that runs', async () => {
+    const { home, unpack } = await setup()
+    const root = extractedRoot(home)
+    const OTHER = 'bbbb2222-0000-4000-8000-000000000002'
+    // The highest PID on Linux and macOS is much lower.
+    const stopped = `${OTHER}.2147483646-deadbeef.tmp`
+    const running = `${OTHER}.${process.ppid}-cafebabe.tmp`
+    await mkdir(path.join(root, stopped, 'Big.app'), { recursive: true })
+    await mkdir(path.join(root, running), { recursive: true })
+    await mkdir(path.join(root, OTHER, 'Other.app'), { recursive: true })
+
+    await unpack()
+
+    expect((await readdir(root)).sort()).toEqual([ID, OTHER, running].sort())
   })
 
   it('reports a failed tar, and leaves no folder', async () => {

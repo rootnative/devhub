@@ -8,7 +8,12 @@ import {
 } from '../command/run-command'
 import { DeviceError, runTool } from '../devices/device'
 import { downloadAgainFix, type StoredBuild } from '../store/builds'
-import { isErrnoException, tempPath } from '../store/files'
+import {
+  isErrnoException,
+  isRunning,
+  tempPath,
+  tempPathOwner,
+} from '../store/files'
 
 export const TAR_MISSING =
   'DevHub cannot find tar, which it needs to unpack an iOS simulator build. Install tar, and then start the install again.'
@@ -60,6 +65,7 @@ export async function unpackIosBuild(
   }
   // Only a changed cache gets here, because a complete unpack has one .app.
   await rm(folder, { recursive: true, force: true })
+  await removeStaleUnpacks(options.home)
 
   const temp = tempPath(folder)
   await mkdir(temp, { recursive: true })
@@ -97,6 +103,29 @@ export async function unpackIosBuild(
   } finally {
     await rm(temp, { recursive: true, force: true })
   }
+}
+
+/**
+ * Deletes each temporary folder in `extracted/` whose process no longer runs.
+ * A hard stop of DevHub during an unpack leaves one, and it can hold a full
+ * app. The folder of an unpack that runs now stays.
+ */
+async function removeStaleUnpacks(home: string): Promise<void> {
+  const root = extractedRoot(home)
+  let names: string[]
+  try {
+    names = await readdir(root)
+  } catch {
+    return
+  }
+  await Promise.all(
+    names.map(async (name) => {
+      const pid = tempPathOwner(name)
+      if (pid !== undefined && !isRunning(pid)) {
+        await rm(path.join(root, name), { recursive: true, force: true })
+      }
+    }),
+  )
 }
 
 /**
