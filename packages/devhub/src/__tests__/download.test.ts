@@ -4,7 +4,11 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { artifactFileName, downloadFile } from '../sync/download'
+import {
+  artifactFileName,
+  downloadFile,
+  downloadUrlProblem,
+} from '../sync/download'
 import { easBuild, useTempDir } from './helpers'
 
 const CONTENT = Buffer.alloc(200_000, 7)
@@ -79,6 +83,73 @@ describe('downloadFile', () => {
       downloadFile(`${base}/app.apk`, path.join(dir, 'app.apk')),
     ).rejects.toThrow()
     expect(await readdir(dir)).toEqual([])
+  })
+
+  it('refuses an http URL of another computer, and sends no request', async () => {
+    const dir = await tempDir()
+
+    await expect(
+      downloadFile(
+        'http://devhub-test.invalid/app.apk?token=secret',
+        path.join(dir, 'app.apk'),
+      ),
+    ).rejects.toThrow(
+      /^The download stopped, because http:\/\/devhub-test\.invalid does not use https\. DevHub downloads a build only with https\.$/,
+    )
+    expect(await readdir(dir)).toEqual([])
+  })
+
+  it('refuses a redirect to http, and sends no request to it', async () => {
+    const base = await serve((_request, response) => {
+      response.writeHead(302, {
+        location: 'http://devhub-test.invalid/app.apk',
+      })
+      response.end()
+    })
+    const dir = await tempDir()
+
+    await expect(
+      downloadFile(`${base}/app.apk`, path.join(dir, 'app.apk')),
+    ).rejects.toThrow(
+      'The server sent the download to a different address. The download stopped, because http://devhub-test.invalid does not use https.',
+    )
+    expect(await readdir(dir)).toEqual([])
+  })
+
+  it('stops after 10 redirects', async () => {
+    let requests = 0
+    const base = await serve((_request, response) => {
+      requests++
+      response.writeHead(302, { location: '/again' })
+      response.end()
+    })
+    const dir = await tempDir()
+
+    await expect(
+      downloadFile(`${base}/app.apk`, path.join(dir, 'app.apk')),
+    ).rejects.toThrow('The download stopped after 10 redirects.')
+    expect(requests).toBe(11)
+    expect(await readdir(dir)).toEqual([])
+  })
+})
+
+describe('downloadUrlProblem', () => {
+  it.each([
+    'https://expo.dev/artifacts/eas/a.apk',
+    'http://127.0.0.1:8080/a.apk',
+    'http://localhost/a.apk',
+    'http://[::1]:8080/a.apk',
+  ])('accepts %s', (url) => {
+    expect(downloadUrlProblem(url)).toBeUndefined()
+  })
+
+  it.each([
+    ['http://expo.dev/a.apk', 'http://expo.dev does not use https'],
+    ['ftp://expo.dev/a.apk', 'ftp://expo.dev does not use https'],
+    ['file:///tmp/a.apk', 'file:// does not use https'],
+    ['not a URL', 'The download URL is not valid.'],
+  ])('refuses %s', (url, message) => {
+    expect(downloadUrlProblem(url)).toContain(message)
   })
 })
 

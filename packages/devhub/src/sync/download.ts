@@ -20,8 +20,14 @@ export type Downloader = (
   target: string,
 ) => Promise<DownloadResult>
 
+/** An EAS download goes through one or two redirects. fetch allows 20. */
+const MAX_REDIRECTS = 10
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+/** Nobody on the network can read or change a request to this computer. */
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost'])
+
 export const downloadFile: Downloader = async (url, target) => {
-  const response = await fetch(url, { redirect: 'follow' })
+  const response = await fetchWithRedirects(url)
   if (!response.ok || response.body === null) {
     throw new Error(
       `The download failed with HTTP ${response.status} ${response.statusText}.`.trim(),
@@ -55,6 +61,56 @@ export const downloadFile: Downloader = async (url, target) => {
     throw error
   }
   return { size, sha256: hash.digest('hex') }
+}
+
+/**
+ * Follows each redirect, and checks each URL before it sends a request.
+ * fetch with `redirect: 'follow'` also follows a redirect from https to
+ * http.
+ */
+async function fetchWithRedirects(url: string): Promise<Response> {
+  let current = url
+  for (let redirects = 0; ; redirects++) {
+    const problem = downloadUrlProblem(current)
+    if (problem !== undefined) {
+      throw new Error(
+        redirects === 0
+          ? problem
+          : `The server sent the download to a different address. ${problem}`,
+      )
+    }
+    const response = await fetch(current, { redirect: 'manual' })
+    const location = response.headers.get('location')
+    if (!REDIRECT_STATUSES.has(response.status) || location === null) {
+      return response
+    }
+    await response.body?.cancel()
+    if (redirects === MAX_REDIRECTS) {
+      throw new Error(`The download stopped after ${MAX_REDIRECTS} redirects.`)
+    }
+    current = new URL(location, current).href
+  }
+}
+
+/**
+ * `undefined` when DevHub can download from the URL: an https URL, or an
+ * http URL of this computer. The message names only the origin, because the
+ * path and the query of a download URL can hold a token.
+ */
+export function downloadUrlProblem(url: string): string | undefined {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return 'The download URL is not valid.'
+  }
+  if (
+    parsed.protocol === 'https:' ||
+    (parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname))
+  ) {
+    return undefined
+  }
+  return `The download stopped, because ${parsed.protocol}//${parsed.host} does not use https. DevHub downloads a build only with https.`
 }
 
 /**

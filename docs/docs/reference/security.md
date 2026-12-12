@@ -15,7 +15,7 @@ DevHub sends no telemetry.
 
 | Command | Network |
 | --- | --- |
-| `devhub sync` | Runs eas-cli, which calls EAS. Downloads each build file from the URL in its EAS record. |
+| `devhub sync` | Runs eas-cli, which calls EAS. Downloads each build file from the URL in its EAS record, only with https, also after a redirect. |
 | `devhub ui` | A server on `127.0.0.1` only. A click on Sync uses the network, the same as `devhub sync`. |
 | Each other command, and the cache provider | None. |
 

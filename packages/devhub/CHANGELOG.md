@@ -134,6 +134,12 @@ and fixes and additions bump the last digit (`0.0.2`).
   old process ID, each sync said that another sync runs, until that
   program ended. The message of a sync that finds the lock now names the
   lock file, which you can delete when no sync runs.
+- `devhub sync` downloads a build only with https, also after a redirect.
+  Before, it followed a redirect to an http address, where somebody on the
+  network could change the file before DevHub stored its hash. A server on
+  this computer (`127.0.0.1`, `::1`, or `localhost`) can still use http.
+  The error names only the address of the server, not the full URL, which
+  can hold a token.
 
 ## [0.0.0-alpha.1] - 2026-10-20
 
