@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsup'
 
-export default defineConfig({
+export default defineConfig((options) => ({
   entry: {
     index: 'src/index.ts',
     bin: 'src/bin.ts',
@@ -16,6 +16,8 @@ export default defineConfig({
       'cache-provider': 'src/cache-provider/index.ts',
     },
   },
-  clean: true,
+  // `pnpm run dev` keeps dist/ui/, the page that only the full build copies
+  // in. The old chunks of a watch run stay until the next full build.
+  clean: !options.watch,
   sourcemap: false,
-})
+}))
