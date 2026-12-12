@@ -511,7 +511,9 @@ describe('devhub sync', () => {
       expect(code).toBe(EXIT_CODE.busy)
       expect(code).toBe(3)
       expect(out).toEqual([])
-      expect(err).toEqual([new StoreLockedError(process.pid).message])
+      expect(err).toEqual([
+        new StoreLockedError(process.pid, path.join(home, 'sync.lock')).message,
+      ])
     } finally {
       await lock.release()
     }

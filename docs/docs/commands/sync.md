@@ -130,10 +130,12 @@ work on now. See [Sync every day](../guides/daily-sync.md).
 
 Two syncs cannot run at the same time, because each sync removes the
 incomplete build folders. When a sync starts while another sync runs, it
-stops with a message that names the process of the first sync. When a
-sync stops before its end, for example after a crash, the next sync
-takes its place, and downloads the incomplete builds again. A dry run
-changes nothing, so it can run while another sync runs.
+stops with a message that names the process of the first sync and the
+lock file. When a sync stops before its end, for example after a crash,
+the next sync takes its place, and downloads the incomplete builds again.
+After a restart of the computer, the next sync also takes the place,
+because the old process ID can belong to a different program now. A dry
+run changes nothing, so it can run while another sync runs.
 
 ## Exit codes
 

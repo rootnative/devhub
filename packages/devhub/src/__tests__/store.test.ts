@@ -1,4 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -9,7 +10,12 @@ import {
   storedBuildIds,
 } from '../store/builds'
 import { resolveHome } from '../store/home'
-import { StoreLockedError, acquireSyncLock } from '../store/lock'
+import {
+  StoreLockedError,
+  acquireSyncLock,
+  parseLock,
+  removeLock,
+} from '../store/lock'
 import { addProject, projectsFile, readProjects } from '../store/projects'
 import {
   easBuild,
@@ -331,6 +337,21 @@ describe('acquireSyncLock', () => {
     await again.release()
   })
 
+  it('writes the process ID, the boot time, and a token, and leaves no other file', async () => {
+    const home = await tempDir()
+
+    const lock = await acquireSyncLock(home)
+
+    const text = await readFile(path.join(home, 'sync.lock'), 'utf8')
+    expect(text).toMatch(
+      new RegExp(`^${process.pid}\\n\\d+\\n[0-9a-f-]{36}\\n$`),
+    )
+    expect(parseLock(text)?.bootTime).toBeCloseTo(currentBootTime(), -1)
+    expect(await readdir(home)).toEqual(['sync.lock'])
+    await lock.release()
+    expect(await readdir(home)).toEqual([])
+  })
+
   it('takes a lock from a process that no longer runs', async () => {
     const home = await tempDir()
     // The highest PID on Linux and macOS is much lower.
@@ -338,9 +359,119 @@ describe('acquireSyncLock', () => {
 
     const lock = await acquireSyncLock(home)
 
-    expect(await readFile(path.join(home, 'sync.lock'), 'utf8')).toBe(
-      `${process.pid}\n`,
-    )
+    expect(
+      parseLock(await readFile(path.join(home, 'sync.lock'), 'utf8'))?.pid,
+    ).toBe(process.pid)
     await lock.release()
   })
+
+  it('takes a lock of a running process from an earlier start of the computer', async () => {
+    const home = await tempDir()
+    // The parent process runs, but the boot time is far in the past, so the
+    // process ID can belong to a different program now.
+    await writeFile(
+      path.join(home, 'sync.lock'),
+      `${process.ppid}\n${currentBootTime() - 86_400}\nold\n`,
+    )
+
+    const lock = await acquireSyncLock(home)
+
+    await lock.release()
+  })
+
+  it('keeps the lock of a running process from this start of the computer, and names the file', async () => {
+    const home = await tempDir()
+    const file = path.join(home, 'sync.lock')
+    await writeFile(file, `${process.ppid}\n${currentBootTime()}\nother\n`)
+
+    const error = await acquireSyncLock(home).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(StoreLockedError)
+    expect(error).toMatchObject({ pid: process.ppid, file })
+    expect((error as Error).message).toContain(
+      `If no devhub sync runs, delete ${file}.`,
+    )
+  })
+
+  it('keeps the lock of a running process from an earlier DevHub, which has the process ID only', async () => {
+    const home = await tempDir()
+    await writeFile(path.join(home, 'sync.lock'), `${process.ppid}\n`)
+
+    await expect(acquireSyncLock(home)).rejects.toThrow(StoreLockedError)
+  })
+
+  it('waits for an incomplete lock, and does not take it as stale', async () => {
+    const home = await tempDir()
+    const file = path.join(home, 'sync.lock')
+    const complete = `${process.ppid}\n${currentBootTime()}\nother\n`
+    await writeFile(file, complete.slice(0, -8))
+    setTimeout(() => void writeFile(file, complete), 100)
+
+    await expect(acquireSyncLock(home)).rejects.toThrow(StoreLockedError)
+    expect(await readFile(file, 'utf8')).toBe(complete)
+  })
+
+  it('does not delete a new lock that took the place of a stale lock', async () => {
+    const home = await tempDir()
+    const file = path.join(home, 'sync.lock')
+    const fresh = `${process.ppid}\n${currentBootTime()}\nfresh\n`
+    await writeFile(file, fresh)
+
+    await removeLock(file, '2147483646\n')
+
+    expect(await readFile(file, 'utf8')).toBe(fresh)
+    expect(await readdir(home)).toEqual(['sync.lock'])
+  })
+
+  it('release does not delete the lock of another process', async () => {
+    const home = await tempDir()
+    const file = path.join(home, 'sync.lock')
+    const lock = await acquireSyncLock(home)
+    const other = `${process.ppid}\n${currentBootTime()}\nother\n`
+    await writeFile(file, other)
+
+    await lock.release()
+
+    expect(await readFile(file, 'utf8')).toBe(other)
+  })
+
+  it('gives the lock to one of many syncs that start at the same time', async () => {
+    const home = await tempDir()
+    await writeFile(path.join(home, 'sync.lock'), '2147483646\n')
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 10 }, () => acquireSyncLock(home)),
+    )
+
+    const held = results.filter((result) => result.status === 'fulfilled')
+    expect(held).toHaveLength(1)
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        expect(result.reason).toBeInstanceOf(StoreLockedError)
+      }
+    }
+    await held[0]?.value.release()
+  })
 })
+
+describe('parseLock', () => {
+  it.each([
+    ['123\n', { pid: 123 }],
+    ['123\n1765500000\ntoken\n', { pid: 123, bootTime: 1765500000 }],
+    ['', undefined],
+    ['123', undefined],
+    ['123\n17655', undefined],
+    ['123\n1765500000\n', undefined],
+    ['123\n1765500000\n\n', undefined],
+    ['abc\n', undefined],
+    ['0\n', undefined],
+    ['-5\n', undefined],
+    ['123\n1765500000\ntoken\nmore\n', undefined],
+  ])('reads %j as %j', (text, expected) => {
+    expect(parseLock(text)).toEqual(expected)
+  })
+})
+
+function currentBootTime(): number {
+  return Math.round(Date.now() / 1000 - os.uptime())
+}

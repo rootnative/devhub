@@ -527,7 +527,8 @@ describe('devhub ui API', () => {
 
       expect(reply.status).toBe(422)
       expect(json(reply)).toEqual({
-        error: new StoreLockedError(process.pid).message,
+        error: new StoreLockedError(process.pid, path.join(home, 'sync.lock'))
+          .message,
       })
     } finally {
       await lock.release()
@@ -582,7 +583,12 @@ describe('devhub ui API', () => {
           {
             type: 'result',
             status: 422,
-            body: { error: new StoreLockedError(process.pid).message },
+            body: {
+              error: new StoreLockedError(
+                process.pid,
+                path.join(home, 'sync.lock'),
+              ).message,
+            },
           },
         ])
       } finally {

@@ -37,7 +37,7 @@ page show it too.
 ```text
 <DEVHUB_HOME>/
   projects.json            each project folder that devhub sync saw
-  sync.lock                the process ID of the sync that runs now
+  sync.lock                the process of the sync that runs now
   builds/<id>/             the EAS build ID, or a UUID for a local build
     build.json             the record. A folder without it is incomplete.
     <file>                 .apk, .aab, .tar.gz (iOS simulator), or .ipa

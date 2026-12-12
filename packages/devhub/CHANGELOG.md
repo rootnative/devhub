@@ -22,6 +22,8 @@ and fixes and additions bump the last digit (`0.0.2`).
 
 ### Changed
 
+- `StoreLockedError` has the path of the lock file as `file`, and its
+  constructor takes it as the second argument.
 - `devhub sync` exits with `3`, not `1`, when another sync holds the store
   lock. A script or a scheduled task can then tell a busy store from a
   failure, and try again later.
@@ -123,6 +125,15 @@ and fixes and additions bump the last digit (`0.0.2`).
   cache provider gives a message. Before, a tool that stopped answering
   made DevHub wait with no end, and a sync kept the store lock, so no
   other sync could start.
+- Only one sync gets the store lock when more than one sync starts at the
+  same time. Before, a sync could take the lock while another sync still
+  wrote it, and two syncs that found the lock of a stopped sync could both
+  take it. Then a sync could delete a download of the other sync.
+- After a restart of the computer, a sync takes the lock of a sync that
+  stopped before the restart. Before, when a different program had the
+  old process ID, each sync said that another sync runs, until that
+  program ended. The message of a sync that finds the lock now names the
+  lock file, which you can delete when no sync runs.
 
 ## [0.0.0-alpha.1] - 2026-10-20
 
