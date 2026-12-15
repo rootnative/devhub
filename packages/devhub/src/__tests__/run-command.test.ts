@@ -1,4 +1,5 @@
 import { chmod, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -85,13 +86,18 @@ describe('runCommand', () => {
     ).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
+  // Windows locks the current folder of a running process. At the time
+  // limit, runCommand rejects before taskkill ends, so the program can still
+  // run when afterEach deletes a temporary folder. The delete then fails
+  // with EBUSY. So the two tests below run in a folder that no test deletes.
+  const timeoutCwd = os.tmpdir()
+
   it('stops a program that does not end in its time limit', async () => {
-    const dir = await tempDir()
     const started = Date.now()
 
     const error = await runCommand(
       [process.execPath, '-e', 'setTimeout(() => {}, 30000)'],
-      { cwd: dir, timeoutMs: 300 },
+      { cwd: timeoutCwd, timeoutMs: 300 },
     ).catch((caught: unknown) => caught)
 
     expect(error).toBeInstanceOf(CommandTimeoutError)
@@ -100,7 +106,6 @@ describe('runCommand', () => {
   })
 
   it('settles at the time limit when a child of the program keeps the pipes open', async () => {
-    const dir = await tempDir()
     // The child of the program ends after 4 s, so the test leaves no process.
     const program = [
       "const { spawn } = require('node:child_process')",
@@ -111,7 +116,7 @@ describe('runCommand', () => {
 
     await expect(
       runCommand([process.execPath, '-e', program], {
-        cwd: dir,
+        cwd: timeoutCwd,
         timeoutMs: 300,
       }),
     ).rejects.toBeInstanceOf(CommandTimeoutError)
