@@ -10,7 +10,7 @@
 <h1 align="center">DevHub by Root Native</h1>
 
 <p align="center">
-  Keep every Expo development build on your machine.<br />
+  Keep every Expo development build, and open any one on a simulator.<br />
   Find the build that matches your code, and install it in one click.
 </p>
 

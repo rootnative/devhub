@@ -1,6 +1,6 @@
 # DevHub by Root Native
 
-**Keep every dev build. Launch any one in one click.**
+**Keep every Expo development build, and open any one on a simulator.**
 
 `@rootnative/devhub` is a CLI and a core library for Expo developers. It
 keeps every development build on your machine, finds the build that matches
