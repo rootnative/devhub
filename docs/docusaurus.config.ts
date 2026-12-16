@@ -7,7 +7,7 @@ const baseUrl = '/devhub/'
 
 const config: Config = {
   title: 'DevHub by Root Native',
-  tagline: 'Keep every dev build. Launch any one in one click.',
+  tagline: 'Keep every Expo development build, and open any one on a simulator',
   url: 'https://rootnative.org',
   baseUrl,
   favicon: 'img/favicon.png',

@@ -7,7 +7,7 @@ description: DevHub by Root Native keeps every Expo development build on your ma
 
 # DevHub by Root Native
 
-**Keep every dev build. Launch any one in one click.**
+**Keep every Expo development build, and open any one on a simulator.**
 
 DevHub is a CLI and a local web page for Expo developers. It keeps every
 development build on your machine, finds the build that matches your
