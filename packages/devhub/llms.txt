@@ -93,7 +93,7 @@ desktop app. They are the plan only.
 
 ```text
 DevHub by Root Native 0.0.0-alpha.1
-Keep every dev build. Launch any one in one click.
+Keep every Expo development build, and open any one on a simulator.
 
 Usage: devhub <command> [options]
 

@@ -22,6 +22,8 @@ and fixes and additions bump the last digit (`0.0.2`).
 
 ### Changed
 
+- The second line of `devhub --help` says what DevHub does: "Keep every Expo
+  development build, and open any one on a simulator."
 - `StoreLockedError` has the path of the lock file as `file`, and its
   constructor takes it as the second argument.
 - `devhub sync` exits with `3`, not `1`, when another sync holds the store

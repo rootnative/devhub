@@ -20,7 +20,7 @@ import { whoamiCommand } from './whoami'
 export { EXIT_CODE, type CliContext, type Io } from './context'
 
 const HELP = `DevHub by Root Native ${version}
-Keep every dev build. Launch any one in one click.
+Keep every Expo development build, and open any one on a simulator.
 
 Usage: devhub <command> [options]
 
