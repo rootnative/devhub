@@ -1,5 +1,7 @@
 {
   "issue": {
-    "version": { "package": "@rootnative/devhub" }
+    "version": { "package": "@rootnative/devhub" },
+    "sdk": { "supported": [58] },
+    "reactNative": { "supported": ["0.88"] }
   }
 }
