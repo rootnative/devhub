@@ -10,6 +10,10 @@ const config: Config = {
   tagline: 'Keep every Expo development build, and open any one on a simulator',
   url: 'https://rootnative.org',
   baseUrl,
+  // GitHub Pages serves a page at its address with a final slash and sends
+  // the address without one there with a 301. The links, the canonical tags
+  // and the sitemap must name the final address.
+  trailingSlash: true,
   favicon: 'img/favicon.png',
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
