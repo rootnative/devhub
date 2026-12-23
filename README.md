@@ -16,7 +16,6 @@
 
 <p align="center">
   <a href="https://github.com/rootnative/devhub/actions/workflows/ci.yml"><img src="https://github.com/rootnative/devhub/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
-  <a href="https://github.com/rootnative/devhub/actions/workflows/deploy-web.yml"><img src="https://github.com/rootnative/devhub/actions/workflows/deploy-web.yml/badge.svg?branch=main" alt="Docs deploy status" /></a>
   <a href="https://www.npmjs.com/package/@rootnative/devhub"><img src="https://img.shields.io/npm/v/@rootnative/devhub?label=npm&logo=npm&color=B45309" alt="npm version of @rootnative/devhub" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20.19-339933?logo=node.js&logoColor=white" alt="Node 20.19 or later" />
   <img src="https://img.shields.io/badge/hosts-macOS_%7C_Windows_%7C_Linux-B45309" alt="Hosts: macOS, Windows, and Linux" />
@@ -29,8 +28,6 @@
   <a href="#-commands">Commands</a>
   ·
   <a href="#-quick-start">Quick start</a>
-  ·
-  <a href="https://rootnative.org/devhub/introduction/">Documentation</a>
   ·
   <a href="https://rootnative.org/devhub/llms.txt">LLM docs</a>
 </p>
@@ -187,16 +184,10 @@ setup of each tool.
 
 ## 🗺️ Roadmap
 
-DevHub grows in small milestones. Each one gives you one useful result.
+These parts aren't released yet:
 
 | Milestone | Result | State |
 | --- | --- | --- |
-| Keep | EAS dev client builds are never lost | On npm |
-| Install | Install a stored build on a running emulator, simulator, or Android phone | On npm |
-| Match | See the stored build that matches the current code | On npm |
-| Local builds | `npx expo run:*` stores each build, and uses a stored build again | On npm |
-| Local page | `devhub ui` opens a page with the list, the devices, an install button, and a sync button | On npm |
-| Doctor | `devhub doctor` checks the tools and the store, and gives the fix for each problem | On npm |
 | Desktop | The local page in a desktop app, with a daily sync in the background | Not released |
 | Launch | Boot a device, install the build, and open the app with Metro or an EAS Update, in one action | Planned |
 | Profiles, prune, and import | Saved pairs of a device and a build, rules that delete old builds, and the import of an `.apk`, `.aab`, or `.app` file | Planned |
@@ -215,30 +206,13 @@ page explains how to use it.
 
 | Page | Read it to |
 | --- | --- |
-| [Introduction](https://rootnative.org/devhub/introduction/) | Learn what DevHub does, and why |
 | [Installation](https://rootnative.org/devhub/installation/) | Install DevHub and its requirements |
-| [Quick start](https://rootnative.org/devhub/quick-start/) | Keep, match, and install your first build |
 | [Keep your local builds](https://rootnative.org/devhub/guides/local-builds/) | Set up the Expo build cache provider |
-| [Sync every day](https://rootnative.org/devhub/guides/daily-sync/) | Run the sync with cron, launchd, or Task Scheduler |
 | [The store](https://rootnative.org/devhub/guides/store/) | Learn where DevHub keeps the builds, and how to move the store |
 | [JSON output and exit codes](https://rootnative.org/devhub/reference/json-output/) | Read the output of each command in a script |
-| [Security and privacy](https://rootnative.org/devhub/reference/security/) | Learn what DevHub reads, writes, and sends |
 | [Package README](packages/devhub/README.md) | Read the full CLI reference |
 
-## 🧰 Tech stack
-
-| Layer | Technology |
-| --- | --- |
-| Runtime | Node 20.19 or later, ESM |
-| Runtime dependencies | `cross-spawn` and `json5`, nothing else |
-| Language | TypeScript 5, strict mode |
-| Build | tsup (ESM output), Turborepo |
-| Package manager | pnpm 10 |
-| Tests | Vitest 3, on Linux, macOS, and Windows |
-| Local page | An Expo SDK 58 app, exported for the web, and shipped inside the package |
-| Desktop app | Electron 44 |
-| Docs | Docusaurus 3 |
-| Delivery | GitHub Actions, GitHub Pages, and npm with trusted publishing |
+The [docs site](https://rootnative.org/devhub/introduction/) has all the guides.
 
 ## 🔧 Development
 
@@ -250,46 +224,8 @@ cd devhub
 pnpm install
 ```
 
-| Command | What it does |
-| --- | --- |
-| `pnpm run build` | Builds the page and the package with Turborepo |
-| `pnpm run dev` | Builds the package in watch mode |
-| `pnpm run typecheck` | Runs the type check |
-| `pnpm run test` | Runs Vitest |
-| `pnpm run lint` | Runs ESLint |
-| `pnpm run build:llms` | Writes `packages/devhub/llms.txt` from the build |
-| `pnpm run preflight` | Runs each check, in the order of a release |
-| `pnpm run docs:dev` | Starts the docs site |
-| `pnpm run desktop` | Builds and starts the desktop app |
-
-Run the build from the root, so Turborepo exports the page first. Then run
-the CLI from the build:
-
-```bash
-pnpm run build
-node packages/devhub/dist/bin.js --help
-node packages/devhub/dist/bin.js ui
-```
-
-To run one test file, name the package first:
-
-```bash
-pnpm --filter @rootnative/devhub test -- src/__tests__/cli.test.ts
-```
-
-<details>
-<summary>Repository layout</summary>
-
-| Path | What it is |
-| --- | --- |
-| [packages/devhub/](packages/devhub/) | `@rootnative/devhub`: the CLI, the core, the cache provider, and the `devhub ui` server |
-| [apps/web/](apps/web/) | The `devhub ui` page. Private. The package ships its build. |
-| [apps/desktop/](apps/desktop/) | The Electron app. Private. |
-| [docs/](docs/) | The Docusaurus docs site. Private. |
-| [example/](example/) | The Expo app that the cache provider check builds. Run it through `example/with-store.mjs`, so a test build doesn't go into your own store. |
-| [scripts/](scripts/) | The `llms.txt` generator, the package and release checks, and the brand generator |
-
-</details>
+To build the CLI, run `pnpm run build`. The other commands are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 🔒 Security
 
